@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Settings — LuminaRay AI</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+<link rel="stylesheet" href="shared.css"/>
+<style>
+.sett-wrap {
+  max-width: 62rem;
+  margin: 0 auto;
+  padding: var(--sp-6) var(--sp-6) var(--sp-16);
+  display: grid;
+  grid-template-columns: 14rem 1fr;
+  gap: var(--sp-6);
+  align-items: start;
+}
+@media (max-width: 800px) {
+  .sett-wrap { grid-template-columns: 1fr; padding: var(--sp-4) var(--sp-4) var(--sp-12); }
+}
+
+/* ── Left Nav ── */
+.sett-nav {
+  position: sticky;
+  top: calc(var(--topbar-h, 56px) + var(--sp-4));
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.sett-avatar {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--r-2xl);
+  padding: var(--sp-5);
+  margin-bottom: var(--sp-2);
+  box-shadow: var(--shadow-xs);
+  text-align: center;
+}
+.profile-avatar {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--r-xl);
+  background: var(--gradient-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto var(--sp-3);
+  box-shadow: 0 4px 16px var(--cyan-glow);
+}
+
+.sett-nav-group {
+  background: rgba(255,255,255,0.82);
+  backdrop-filter: blur(20px) saturate(1.8);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  border: 1px solid rgba(255,255,255,0.68);
+  border-radius: var(--r-2xl);
+  overflow: hidden;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.92),
+    0 2px 12px rgba(14,30,61,0.06);
+}
+[data-theme="dark"] .sett-nav-group {
+  background: rgba(8,13,34,0.88);
+  border-color: rgba(255,255,255,0.07);
+  box-shadow: none;
+}
+
+/* tab-bar must still exist (JS reads it for .tab-btn) */
+.tab-bar { display: none; }
+.tab-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  padding: var(--sp-3) var(--sp-4);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  text-align: left;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.tab-btn:last-child { border-bottom: none; }
+.tab-btn:hover { background: var(--bg-elevated); color: var(--text-primary); }
+.tab-btn.active { background: var(--cyan-dim); color: var(--cyan); font-weight: 600; }
+.tab-btn:active { transform: scale(0.98); }
+
+/* ── Content area ── */
+.sett-content { min-width: 0; }
+
+/* ── Settings card ── */
+.s-card {
+  background: rgba(255,255,255,0.82);
+  backdrop-filter: blur(20px) saturate(1.8);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  border: 1px solid rgba(255,255,255,0.68);
+  border-radius: var(--r-2xl);
+  padding: var(--sp-5);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.92),
+    0 2px 12px rgba(14,30,61,0.06);
+  margin-bottom: var(--sp-4);
+}
+[data-theme="dark"] .s-card {
+  background: rgba(8,13,34,0.88);
+  border-color: rgba(255,255,255,0.07);
+  box-shadow: none;
+}
+.s-card:last-child { margin-bottom: 0; }
+.s-card-head {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: var(--sp-5);
+  letter-spacing: -0.02em;
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* ── Settings row ── */
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-4) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.settings-row:last-child { border-bottom: none; padding-bottom: 0; }
+.settings-row:first-child { padding-top: 0; }
+
+/* ── Toggle switch ── */
+.toggle-wrap { position: relative; width: 40px; height: 22px; cursor: pointer; flex-shrink: 0; }
+.toggle-wrap input { position: absolute; opacity: 0; width: 0; height: 0; }
+.toggle-bg {
+  display: block; width: 40px; height: 22px;
+  background: var(--bg-muted); border: 1px solid var(--border-strong);
+  border-radius: 11px;
+  transition: background var(--dur-default) var(--ease-out), border-color var(--dur-default) var(--ease-out);
+  position: relative;
+}
+.toggle-ball {
+  position: absolute; top: 2px; left: 2px;
+  width: 16px; height: 16px; background: white; border-radius: 50%;
+  transition: transform var(--dur-default) var(--ease-spring);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.20); pointer-events: none;
+}
+.toggle-wrap input:checked + .toggle-bg { background: var(--cyan); border-color: var(--cyan); }
+.toggle-wrap input:checked + .toggle-bg + .toggle-ball { transform: translateX(18px); }
+.toggle-wrap input:disabled + .toggle-bg { opacity: 0.4; }
+
+/* ── Save success ── */
+.save-success {
+  display: none; align-items: center; gap: var(--sp-2);
+  font-size: 0.8125rem; color: var(--success); font-weight: 600;
+}
+
+/* ── Error box ── */
+.err-box {
+  display: none; margin-top: var(--sp-3); border-radius: var(--r-md);
+  padding: 0.75rem var(--sp-4); font-size: 0.875rem;
+  background: var(--danger-dim); border: 1px solid rgba(220,38,38,0.22); color: var(--danger);
+}
+
+/* ── Password strength bars ── */
+.pw-bar {
+  height: 3px; flex: 1; border-radius: 9999px;
+  background: var(--bg-muted); transition: background var(--dur-default) var(--ease-out);
+}
+
+/* ── About rows ── */
+.about-row {
+  display: flex; justify-content: space-between; font-size: 0.8125rem;
+  padding: var(--sp-2) 0; border-bottom: 1px solid var(--border-subtle);
+}
+.about-row:last-child { border-bottom: none; }
+
+/* ── Session row ── */
+.session-row {
+  display: flex; align-items: center; gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-lg); background: var(--success-dim);
+  border: 1px solid rgba(5,150,105,0.15);
+}
+
+.opacity-25 { opacity: 0.25; }
+.opacity-75 { opacity: 0.75; }
+</style>
+</head>
+<body>
+
+<script src="shared.js"></script>
+<script>if (!requireAuth()) throw new Error('unauth'); initSidebar('settings');</script>
+
+<div class="lr-main">
+  <header class="lr-topbar">
+    <div style="display:flex;align-items:center;gap:var(--sp-4)">
+      <button class="lr-hamburger" onclick="toggleSidebar()" aria-label="Toggle sidebar">
+        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+      <div>
+        <h1 style="font-family:'Outfit',sans-serif;font-size:1rem;font-weight:700;color:var(--text-primary);letter-spacing:-0.02em">Settings</h1>
+        <p style="font-size:0.5625rem;color:var(--text-tertiary);font-family:'JetBrains Mono',monospace;letter-spacing:0.06em;text-transform:uppercase">Account &amp; Preferences</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="sett-wrap">
+
+    <!-- Left Nav -->
+    <div class="sett-nav lr-reveal lr-d1">
+
+      <!-- Avatar card -->
+      <div class="sett-avatar">
+        <div class="profile-avatar">
+          <span id="avatarInitial" style="font-size:1.375rem;font-weight:800;color:#fff;line-height:1;font-family:'Outfit',sans-serif"></span>
+        </div>
+        <p id="avatarName" style="font-family:'Outfit',sans-serif;font-size:0.9375rem;font-weight:700;color:var(--text-primary);letter-spacing:-0.02em;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></p>
+        <p id="avatarEmail" style="font-size:0.75rem;color:var(--text-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></p>
+        <p style="font-size:0.5rem;color:var(--text-muted);margin-top:var(--sp-2);font-family:'JetBrains Mono',monospace;letter-spacing:0.1em;font-weight:700;text-transform:uppercase">Radiology User</p>
+      </div>
+
+      <!-- Nav items (the .tab-btn class is used by switchTab() JS) -->
+      <div class="sett-nav-group" role="tablist">
+        <button class="tab-btn active" role="tab" onclick="switchTab('profile', this)">
+          <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+          </svg>
+          Profile
+        </button>
+        <button class="tab-btn" role="tab" onclick="switchTab('security', this)">
+          <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+          </svg>
+          Security
+        </button>
+        <button class="tab-btn" role="tab" onclick="switchTab('prefs', this)">
+          <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+          </svg>
+          Preferences
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Content Area -->
+    <div class="sett-content lr-reveal lr-d2">
+
+      <!-- ── PROFILE TAB ── -->
+      <div id="profileTab" style="display:flex;flex-direction:column">
+
+        <div class="s-card">
+          <p class="s-card-head">Account Information</p>
+          <div style="display:flex;flex-direction:column;gap:var(--sp-4)">
+            <div style="margin-bottom:0">
+              <label for="profileName" class="lr-label">Full Name</label>
+              <input type="text" id="profileName" placeholder="Your full name" class="lr-input"/>
+            </div>
+            <div style="margin-bottom:0">
+              <label for="profileEmail" class="lr-label">Email</label>
+              <input type="email" id="profileEmail" placeholder="you@example.com" class="lr-input"/>
+            </div>
+            <div style="margin-bottom:0">
+              <label for="profileUsername" class="lr-label">Username</label>
+              <input type="text" id="profileUsername" class="lr-input" readonly style="cursor:not-allowed;opacity:0.5"/>
+              <p style="font-size:0.75rem;color:var(--text-muted);margin-top:var(--sp-1)">Username cannot be changed.</p>
+            </div>
+          </div>
+          <div id="profileError" class="err-box"></div>
+          <div style="display:flex;align-items:center;justify-content:flex-end;gap:var(--sp-3);margin-top:var(--sp-5)">
+            <div id="profileSuccessIcon" class="save-success">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+              Saved
+            </div>
+            <button onclick="saveProfile()" id="saveProfileBtn" class="btn btn-primary btn-sm">
+              <svg id="saveProfileSpinner" width="12" height="12" fill="none" viewBox="0 0 24 24" class="lr-spin" style="display:none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" style="opacity:0.25"/><path fill="currentColor" style="opacity:0.75" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+              <span id="saveProfileText">Save Changes</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="s-card" style="border-color:rgba(220,38,38,0.18)">
+          <p style="font-size:0.8125rem;font-weight:700;color:var(--danger);margin-bottom:var(--sp-1)">Danger Zone</p>
+          <p style="font-size:0.8125rem;color:var(--text-tertiary);margin-bottom:var(--sp-4)">These actions are permanent and cannot be undone.</p>
+          <button onclick="logout()" class="btn btn-danger btn-sm">Sign Out from All Devices</button>
+        </div>
+
+      </div>
+
+      <!-- ── SECURITY TAB ── -->
+      <div id="securityTab" style="display:none;flex-direction:column">
+
+        <div class="s-card">
+          <p class="s-card-head">Change Password</p>
+          <div style="display:flex;flex-direction:column;gap:var(--sp-4)">
+            <div style="margin-bottom:0">
+              <label for="currentPw" class="lr-label">Current Password</label>
+              <div style="position:relative">
+                <input type="password" id="currentPw" placeholder="Enter current password" class="lr-input" style="padding-right:2.75rem"/>
+                <button type="button" onclick="togglePwField('currentPw')" style="position:absolute;right:0.75rem;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-tertiary);padding:0.25rem;display:flex;align-items:center">
+                  <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                </button>
+              </div>
+            </div>
+            <div style="margin-bottom:0">
+              <label for="newPw" class="lr-label">New Password</label>
+              <div style="position:relative">
+                <input type="password" id="newPw" placeholder="Min. 8 characters" class="lr-input" style="padding-right:2.75rem" oninput="checkPwStrength()"/>
+                <button type="button" onclick="togglePwField('newPw')" style="position:absolute;right:0.75rem;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-tertiary);padding:0.25rem;display:flex;align-items:center">
+                  <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                </button>
+              </div>
+              <div style="display:flex;gap:4px;margin-top:var(--sp-2)">
+                <div id="ps1" class="pw-bar"></div>
+                <div id="ps2" class="pw-bar"></div>
+                <div id="ps3" class="pw-bar"></div>
+                <div id="ps4" class="pw-bar"></div>
+              </div>
+            </div>
+            <div style="margin-bottom:0">
+              <label for="confirmPw" class="lr-label">Confirm New Password</label>
+              <input type="password" id="confirmPw" placeholder="Repeat new password" class="lr-input"/>
+            </div>
+          </div>
+          <div id="pwError" class="err-box"></div>
+          <div style="display:flex;align-items:center;justify-content:flex-end;gap:var(--sp-3);margin-top:var(--sp-5)">
+            <div id="pwSuccessIcon" class="save-success">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+              Password updated
+            </div>
+            <button onclick="changePassword()" id="changePwBtn" class="btn btn-primary btn-sm">
+              <svg id="changePwSpinner" width="12" height="12" fill="none" viewBox="0 0 24 24" class="lr-spin" style="display:none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" style="opacity:0.25"/><path fill="currentColor" style="opacity:0.75" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+              <span id="changePwText">Update Password</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="s-card">
+          <p class="s-card-head">Active Session</p>
+          <div class="session-row">
+            <div style="width:2rem;height:2rem;border-radius:var(--r-md);background:var(--success-dim);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:var(--success)">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+              </svg>
+            </div>
+            <div style="flex:1">
+              <p style="font-size:0.875rem;font-weight:500;color:var(--text-primary)">Current session</p>
+              <p style="font-size:0.75rem;color:var(--text-tertiary)">Browser — signed in now</p>
+            </div>
+            <span class="badge badge-low">Active</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ── PREFERENCES TAB ── -->
+      <div id="prefsTab" style="display:none;flex-direction:column">
+
+        <div class="s-card">
+          <p class="s-card-head">Display</p>
+          <div class="settings-row">
+            <div>
+              <p style="font-size:0.875rem;font-weight:500;color:var(--text-primary)">Dark Mode</p>
+              <p style="font-size:0.75rem;color:var(--text-tertiary);margin-top:2px">Switch between light and dark interface</p>
+            </div>
+            <label class="toggle-wrap" onclick="handleThemeToggle(this)" style="cursor:pointer">
+              <input type="checkbox" id="darkToggle" aria-label="Toggle dark mode"/>
+              <span class="toggle-bg"></span>
+              <span class="toggle-ball"></span>
+            </label>
+          </div>
+          <div class="settings-row">
+            <div>
+              <p style="font-size:0.875rem;font-weight:500;color:var(--text-primary)">Interface Language</p>
+              <p style="font-size:0.75rem;color:var(--text-tertiary);margin-top:2px">Report language remains in English</p>
+            </div>
+            <select id="langSelect" class="lr-input" style="width:auto;padding:0.4rem 0.625rem;font-size:0.8125rem" onchange="savePref('language', this.value)">
+              <option value="en">English</option>
+              <option value="ar">Arabic (UI)</option>
+            </select>
+          </div>
+          <div class="settings-row">
+            <div>
+              <p style="font-size:0.875rem;font-weight:500;color:var(--text-primary)">Report Detail Level</p>
+              <p style="font-size:0.75rem;color:var(--text-tertiary);margin-top:2px">How much detail is shown in reports</p>
+            </div>
+            <select id="detailSelect" class="lr-input" style="width:auto;padding:0.4rem 0.625rem;font-size:0.8125rem" onchange="savePref('detail', this.value)">
+              <option value="full">Full</option>
+              <option value="compact">Compact</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="s-card">
+          <p class="s-card-head">Notifications</p>
+          <div class="settings-row">
+            <div>
+              <p style="font-size:0.875rem;font-weight:500;color:var(--text-primary)">Analysis Complete</p>
+              <p style="font-size:0.75rem;color:var(--text-tertiary);margin-top:2px">Browser notification when scan finishes</p>
+            </div>
+            <label class="toggle-wrap">
+              <input type="checkbox" id="notifAnalysis" aria-label="Notify when analysis is complete" onchange="savePref('notifAnalysis', this.checked)"/>
+              <span class="toggle-bg"></span>
+              <span class="toggle-ball"></span>
+            </label>
+          </div>
+          <div class="settings-row">
+            <div>
+              <p style="font-size:0.875rem;font-weight:500;color:var(--text-primary)">High Risk Alerts</p>
+              <p style="font-size:0.75rem;color:var(--text-tertiary);margin-top:2px">Extra emphasis on high-risk findings</p>
+            </div>
+            <label class="toggle-wrap">
+              <input type="checkbox" id="notifHighRisk" checked aria-label="Extra emphasis on high-risk findings" onchange="savePref('notifHighRisk', this.checked)"/>
+              <span class="toggle-bg"></span>
+              <span class="toggle-ball"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="s-card">
+          <p class="s-card-head">About LuminaRay AI</p>
+          <div class="about-row"><span style="color:var(--text-tertiary)">Version</span><span style="color:var(--text-secondary);font-family:'JetBrains Mono',monospace">5.0.0</span></div>
+          <div class="about-row"><span style="color:var(--text-tertiary)">Model</span><span style="color:var(--text-secondary);font-family:'JetBrains Mono',monospace">DenseNet-121</span></div>
+          <div class="about-row"><span style="color:var(--text-tertiary)">Classes</span><span style="color:var(--text-secondary);font-family:'JetBrains Mono',monospace">14 pathologies</span></div>
+          <div class="about-row"><span style="color:var(--text-tertiary)">Explainability</span><span style="color:var(--text-secondary);font-family:'JetBrains Mono',monospace">Grad-CAM++</span></div>
+          <div class="about-row"><span style="color:var(--text-tertiary)">Chatbot</span><span style="color:var(--text-secondary);font-family:'JetBrains Mono',monospace">Gemini 2.0 Flash</span></div>
+          <p style="font-size:0.75rem;color:var(--text-muted);line-height:1.65;margin-top:var(--sp-4);padding-top:var(--sp-4);border-top:1px solid var(--border-subtle)">Research-grade AI decision-support tool. All findings require verification by a licensed medical professional.</p>
+        </div>
+
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script>
+const user = getUser();
+document.getElementById('avatarInitial').textContent  = (user.username || 'U')[0].toUpperCase();
+document.getElementById('avatarName').textContent     = user.name || user.username || 'User';
+document.getElementById('avatarEmail').textContent    = user.email || '';
+document.getElementById('profileUsername').value      = user.username || '';
+document.getElementById('profileName').value          = user.name  || '';
+document.getElementById('profileEmail').value         = user.email || '';
+
+function syncDarkToggle() {
+  document.getElementById('darkToggle').checked =
+    document.documentElement.getAttribute('data-theme') === 'dark';
+}
+syncDarkToggle();
+
+function handleThemeToggle(label) {
+  requestAnimationFrame(() => {
+    toggleTheme();
+    syncDarkToggle();
+  });
+}
+
+function switchTab(name, btn) {
+  ['profileTab','securityTab','prefsTab'].forEach(id => {
+    document.getElementById(id).style.display = 'none';
+  });
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(name + 'Tab').style.display = 'flex';
+  btn.classList.add('active');
+}
+
+function loadPrefs() {
+  const prefs = JSON.parse(localStorage.getItem('lr_prefs') || '{}');
+  if (prefs.language)     document.getElementById('langSelect').value = prefs.language;
+  if (prefs.detail)       document.getElementById('detailSelect').value = prefs.detail;
+  if (prefs.notifAnalysis !== undefined) document.getElementById('notifAnalysis').checked = prefs.notifAnalysis;
+  if (prefs.notifHighRisk !== undefined) document.getElementById('notifHighRisk').checked = prefs.notifHighRisk;
+}
+function savePref(key, val) {
+  const prefs = JSON.parse(localStorage.getItem('lr_prefs') || '{}');
+  prefs[key] = val;
+  localStorage.setItem('lr_prefs', JSON.stringify(prefs));
+  if (key === 'language') applyLanguage(val);
+  showToast('Preference saved.', 'success');
+}
+loadPrefs();
+
+async function loadSettings() {
+  try {
+    const res = await fetch(`${API}/settings`, {
+      headers: { Authorization: `Bearer ${getToken()}` }
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.name)  document.getElementById('profileName').value  = data.name;
+      if (data.email) document.getElementById('profileEmail').value = data.email;
+      const u = getUser();
+      u.name  = data.name  || u.name;
+      u.email = data.email || u.email;
+      localStorage.setItem('lr_user', JSON.stringify(u));
+      document.getElementById('avatarName').textContent  = u.name  || u.username || 'User';
+      document.getElementById('avatarEmail').textContent = u.email || '';
+    }
+  } catch { /* API may not implement settings yet */ }
+}
+loadSettings();
+
+async function saveProfile() {
+  const name  = document.getElementById('profileName').value.trim();
+  const email = document.getElementById('profileEmail').value.trim();
+  document.getElementById('profileError').style.display = 'none';
+
+  if (!name || !email) { showErr('profileError', 'Name and email are required.'); return; }
+
+  setBtnLoading('saveProfileBtn', 'saveProfileText', 'saveProfileSpinner', true, 'Saving…');
+  try {
+    const res = await fetch(`${API}/settings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+      body: JSON.stringify({ name, email })
+    });
+    if (res.ok) {
+      const u = getUser();
+      u.name = name; u.email = email;
+      localStorage.setItem('lr_user', JSON.stringify(u));
+      document.getElementById('avatarName').textContent  = name;
+      document.getElementById('avatarEmail').textContent = email;
+      flashSuccess('profileSuccessIcon');
+      showToast('Profile saved.', 'success');
+    } else {
+      const d = await res.json().catch(() => ({}));
+      showErr('profileError', d.detail || 'Failed to save. Please try again.');
+    }
+  } catch {
+    showToast('Connection error. Changes saved locally.', 'warning');
+    const u = getUser(); u.name = name; u.email = email;
+    localStorage.setItem('lr_user', JSON.stringify(u));
+  } finally {
+    setBtnLoading('saveProfileBtn', 'saveProfileText', 'saveProfileSpinner', false, 'Save Changes');
+  }
+}
+
+function checkPwStrength() {
+  const pw = document.getElementById('newPw').value;
+  let s = 0;
+  if (pw.length >= 8) s++;
+  if (/[A-Z]/.test(pw)) s++;
+  if (/[0-9]/.test(pw)) s++;
+  if (/[^A-Za-z0-9]/.test(pw)) s++;
+  const colors = ['var(--danger)','var(--warning)','var(--blue)','var(--success)'];
+  ['ps1','ps2','ps3','ps4'].forEach((id, i) => {
+    document.getElementById(id).style.background = i < s ? colors[s - 1] : '';
+  });
+}
+
+async function changePassword() {
+  const curr = document.getElementById('currentPw').value;
+  const nw   = document.getElementById('newPw').value;
+  const cf   = document.getElementById('confirmPw').value;
+  document.getElementById('pwError').style.display = 'none';
+
+  if (!curr || !nw || !cf) { showErr('pwError', 'All fields are required.'); return; }
+  if (nw.length < 8)       { showErr('pwError', 'New password must be at least 8 characters.'); return; }
+  if (nw !== cf)           { showErr('pwError', 'New passwords do not match.'); return; }
+
+  setBtnLoading('changePwBtn', 'changePwText', 'changePwSpinner', true, 'Updating…');
+  try {
+    const res = await fetch(`${API}/settings/password`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+      body: JSON.stringify({ current_password: curr, new_password: nw })
+    });
+    if (res.ok) {
+      ['currentPw','newPw','confirmPw'].forEach(id => document.getElementById(id).value = '');
+      checkPwStrength();
+      flashSuccess('pwSuccessIcon');
+      showToast('Password updated successfully.', 'success');
+    } else {
+      const d = await res.json().catch(() => ({}));
+      showErr('pwError', d.detail || 'Failed to update password.');
+    }
+  } catch {
+    showErr('pwError', 'Connection error. Please try again.');
+  } finally {
+    setBtnLoading('changePwBtn', 'changePwText', 'changePwSpinner', false, 'Update Password');
+  }
+}
+
+function showErr(id, msg) {
+  const e = document.getElementById(id);
+  e.textContent = msg; e.style.display = 'block';
+}
+
+function togglePwField(id) {
+  const f = document.getElementById(id);
+  f.type = f.type === 'text' ? 'password' : 'text';
+}
+
+function flashSuccess(id) {
+  const el = document.getElementById(id);
+  el.style.display = 'flex';
+  setTimeout(() => { el.style.display = 'none'; }, 2500);
+}
+
+function setBtnLoading(btnId, textId, spinnerId, on, label) {
+  document.getElementById(textId).textContent = label;
+  document.getElementById(spinnerId).style.display = on ? '' : 'none';
+  document.getElementById(btnId).disabled = on;
+}
+</script>
+</body>
+</html>

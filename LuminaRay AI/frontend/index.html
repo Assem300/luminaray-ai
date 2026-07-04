@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="description" content="LuminaRay AI — Enterprise AI chest X-ray analysis. DenseNet-121 · 14-class CheXpert · Grad-CAM++ explainability."/>
+<title>LuminaRay AI — Clinical X-Ray AI Platform</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+  background:#F0F4F9;
+  color:#0F1C2E;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+
+:root{
+  --cyan:#00A8CC;
+  --cyan-dark:#0090B0;
+  --cyan-dim:rgba(0,168,204,0.07);
+  --cyan-glow:rgba(0,168,204,0.25);
+  --blue:#2563EB;
+  --bg:#F0F4F9;
+  --bg-s:#FFFFFF;
+  --border:rgba(14,30,61,0.08);
+  --text-1:#0F1C2E;
+  --text-2:#354763;
+  --text-3:#6B7A94;
+  --success:#059669;
+  --ease-out:cubic-bezier(0.16,1,0.3,1);
+  --ease-spring:cubic-bezier(0.23,1,0.32,1);
+}
+
+@keyframes reveal{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+@keyframes scan-line{0%{transform:translateY(-100%);opacity:0.6}100%{transform:translateY(900%);opacity:0}}
+@keyframes dot-blink{0%,100%{opacity:1}50%{opacity:0.25}}
+@keyframes progress-fill{from{width:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes orb-drift{0%,100%{transform:translate(0,0)}50%{transform:translate(20px,-15px)}}
+@keyframes marquee{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+@keyframes cursor-blink{0%,100%{opacity:1}50%{opacity:0}}
+@keyframes type-in{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+
+/* ── NAV ── */
+nav{
+  position:fixed;top:0;inset-inline:0;z-index:100;
+  height:3.5rem;display:flex;align-items:center;justify-content:space-between;
+  padding:0 clamp(1.25rem,4vw,3rem);
+  background:rgba(240,244,249,0.9);
+  backdrop-filter:blur(20px) saturate(1.5);
+  -webkit-backdrop-filter:blur(20px) saturate(1.5);
+  border-bottom:1px solid var(--border);
+}
+.nav-logo{display:flex;align-items:center;gap:0.625rem;text-decoration:none}
+.nav-logo-mark{
+  width:1.875rem;height:1.875rem;border-radius:0.4375rem;
+  background:linear-gradient(135deg,#2D6BFF 0%,#7C4DFF 100%);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 12px rgba(99,76,255,0.38),inset 0 1px 0 rgba(255,255,255,0.25);flex-shrink:0;
+}
+.nav-logo-text{font-family:'Outfit',sans-serif;font-size:0.9375rem;font-weight:700;color:var(--text-1);letter-spacing:-0.02em}
+.nav-logo-text .nav-ai{color:#6D5BFF;font-weight:800}
+.nav-links{display:flex;align-items:center;gap:0}
+.nav-link{padding:0.375rem 0.75rem;border-radius:0.5rem;font-size:0.875rem;font-weight:500;color:var(--text-3);text-decoration:none;transition:background 0.15s,color 0.15s}
+.nav-link:hover{background:rgba(14,30,61,0.05);color:var(--text-2)}
+.nav-right{display:flex;align-items:center;gap:0.5rem}
+.nav-outline{padding:0.375rem 0.875rem;border-radius:0.5rem;font-size:0.8125rem;font-weight:600;color:var(--text-2);border:1px solid var(--border);background:transparent;text-decoration:none;transition:border-color 0.15s,color 0.15s}
+.nav-outline:hover{border-color:var(--cyan);color:var(--cyan)}
+.nav-solid{padding:0.375rem 0.875rem;border-radius:0.5rem;font-size:0.8125rem;font-weight:600;color:#fff;background:linear-gradient(135deg,#00CFFF,#0090B0);text-decoration:none;box-shadow:0 2px 8px rgba(0,168,204,0.28);transition:box-shadow 0.2s,transform 0.15s}
+.nav-solid:hover{box-shadow:0 4px 16px rgba(0,168,204,0.38);transform:translateY(-1px)}
+.nav-solid:active{transform:scale(0.97)}
+@media(max-width:768px){.nav-links{display:none}}
+
+/* ── HERO ── */
+.hero{
+  min-height:100dvh;
+  padding-top:3.5rem;
+  display:grid;
+  grid-template-columns:55% 45%;
+  position:relative;
+  overflow:hidden;
+}
+@media(max-width:900px){.hero{grid-template-columns:1fr}}
+
+/* Left panel: editorial text */
+.hero-text{
+  display:flex;flex-direction:column;justify-content:center;
+  padding:clamp(3rem,7vw,6rem) clamp(1.5rem,5vw,4rem);
+  position:relative;z-index:1;
+  animation:reveal 0.7s var(--ease-out) both;
+  background:#F0F4F9;
+}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:0.5rem;
+  margin-bottom:1.75rem;
+  font-family:'JetBrains Mono',monospace;
+  font-size:0.6875rem;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;
+  color:var(--cyan);
+}
+.hero-eyebrow-dot{
+  width:6px;height:6px;border-radius:50%;background:var(--cyan);
+  animation:dot-blink 2.4s ease-in-out infinite;
+  box-shadow:0 0 5px var(--cyan);
+  flex-shrink:0;
+}
+.hero-h1{
+  font-family:'Outfit',sans-serif;
+  font-size:clamp(2.75rem,5.5vw,4.25rem);
+  font-weight:900;letter-spacing:-0.045em;line-height:1.02;
+  color:var(--text-1);margin-bottom:1.5rem;
+}
+.hero-h1 span{color:var(--cyan)}
+.hero-desc{
+  font-size:clamp(0.9375rem,1.4vw,1.0625rem);color:var(--text-2);
+  line-height:1.8;margin-bottom:2.5rem;max-width:48ch;
+}
+.hero-btns{display:flex;gap:0.875rem;flex-wrap:wrap;margin-bottom:2.25rem}
+.btn-primary{
+  display:inline-flex;align-items:center;gap:0.5rem;
+  padding:0.8125rem 1.75rem;border-radius:0.75rem;
+  font-family:'Outfit',sans-serif;font-size:0.9375rem;font-weight:700;
+  color:#fff;background:linear-gradient(135deg,#00CFFF,#0090B0);
+  text-decoration:none;border:none;cursor:pointer;letter-spacing:-0.01em;
+  box-shadow:0 4px 18px rgba(0,168,204,0.3);
+  transition:box-shadow 0.2s,transform 0.15s;
+}
+.btn-primary:hover{box-shadow:0 6px 26px rgba(0,168,204,0.42);transform:translateY(-2px)}
+.btn-primary:active{transform:scale(0.97)}
+.btn-secondary{
+  display:inline-flex;align-items:center;gap:0.5rem;
+  padding:0.8125rem 1.75rem;border-radius:0.75rem;
+  font-size:0.9375rem;font-weight:600;color:var(--text-2);
+  background:#fff;border:1px solid var(--border);text-decoration:none;cursor:pointer;
+  box-shadow:0 1px 4px rgba(14,30,61,0.06);
+  transition:border-color 0.15s,transform 0.15s;
+}
+.btn-secondary:hover{border-color:var(--cyan);transform:translateY(-1px)}
+.btn-secondary:active{transform:scale(0.98)}
+.hero-trust{display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap}
+.tr-item{display:flex;align-items:center;gap:0.375rem;font-size:0.8rem;color:var(--text-3)}
+.tr-check{
+  width:1rem;height:1rem;border-radius:50%;
+  background:rgba(5,150,105,0.10);border:1px solid rgba(5,150,105,0.25);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.tr-sep{width:3px;height:3px;border-radius:50%;background:var(--border)}
+
+/* Right panel: terminal display */
+/* ════ CLINICAL PACS WORKSTATION (hero right panel) ════ */
+.hero-terminal{
+  background:#0E1116;
+  display:flex;align-items:center;justify-content:center;
+  padding:clamp(1.25rem,3vw,2.5rem);
+  position:relative;overflow:hidden;
+  animation:reveal 0.7s 0.1s var(--ease-out) both;
+}
+@media(max-width:900px){.hero-terminal{display:none}}
+/* subtle monitor calibration glare */
+.hero-terminal::after{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:6;
+  background:linear-gradient(135deg,rgba(255,255,255,0.022) 0%,transparent 30%);
+}
+
+/* Study viewer frame */
+.hl-frame{
+  position:relative;z-index:2;width:100%;max-width:30rem;overflow:hidden;
+  background:#161A21;border:1px solid #2A2F39;border-radius:4px;
+  box-shadow:0 1px 0 rgba(255,255,255,0.03),0 16px 42px rgba(0,0,0,0.48);
+  font-family:'Segoe UI',Roboto,-apple-system,Helvetica,Arial,sans-serif;
+}
+/* Toolbar */
+.hl-top{display:flex;align-items:center;gap:0.5rem;padding:0.5rem 0.75rem;background:#1C212B;border-bottom:1px solid #2A2F39}
+.hl-dot{width:8px;height:8px;border-radius:2px;background:#3A4150;flex-shrink:0}
+.hl-top-title{margin-left:0.35rem;font-size:0.625rem;letter-spacing:0.05em;text-transform:uppercase;color:#7A828F;font-weight:600}
+.hl-top-status{margin-left:auto;display:flex;align-items:center;gap:0.35rem;font-size:0.5625rem;letter-spacing:0.04em;text-transform:uppercase;color:#9AA3B0;font-weight:600}
+.hl-top-status i{width:6px;height:6px;border-radius:50%;background:#5BA8C4;animation:hl-blink 1.8s steps(1,end) infinite}
+
+/* Scan viewport */
+.hl-view{position:relative;aspect-ratio:7/6;overflow:hidden;background:radial-gradient(ellipse 92% 92% at 50% 46%,#15171B 0%,#0A0B0D 68%,#060708 100%)}
+.hl-chest{position:absolute;top:50%;left:50%;width:72%;transform:translate(-50%,-50%);z-index:1;opacity:0.94}
+/* film grain (DICOM-style noise) */
+.hl-grain{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0.42;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:150px 150px;}
+/* viewport vignette */
+.hl-vignette{position:absolute;inset:0;pointer-events:none;z-index:3;box-shadow:inset 0 0 90px rgba(0,0,0,0.72)}
+
+/* DICOM corner annotations */
+.hl-anno{position:absolute;z-index:4;font-size:0.5rem;line-height:1.5;letter-spacing:0.02em;color:rgba(186,196,210,0.55);text-transform:uppercase;pointer-events:none}
+.hl-anno.br{bottom:0.5rem;right:0.6rem;text-align:right}
+.hl-anno b{color:rgba(210,218,228,0.78);font-weight:600}
+.hl-lat{position:absolute;z-index:4;font-size:0.8125rem;font-weight:700;color:rgba(206,214,226,0.62)}
+
+/* CAD detection markup (flat, no glow) */
+.hl-cad{position:absolute;z-index:4;border:1px solid rgba(91,168,196,0.8)}
+.hl-cad-tag{position:absolute;top:-1px;left:-1px;transform:translateY(-100%);background:#4E94AE;color:#0A0B0D;font-size:0.5rem;font-weight:700;letter-spacing:0.01em;padding:1px 5px;white-space:nowrap}
+.hl-cad.sec{border-style:dashed;border-color:rgba(150,160,172,0.55)}
+
+/* Flat info panels (PACS readouts) */
+.hl-card{position:absolute;z-index:5;padding:0.42rem 0.6rem;background:rgba(20,24,30,0.94);border:1px solid #2A2F39;border-radius:3px}
+.hl-card-k{font-size:0.5rem;letter-spacing:0.05em;text-transform:uppercase;color:#6B7280;font-weight:600;display:flex;align-items:center;gap:0.3rem;white-space:nowrap}
+.hl-card-v{font-size:0.8125rem;font-weight:600;color:#D6DBE2;margin-top:1px;letter-spacing:0.01em;white-space:nowrap}
+.hl-card-v.cyan{color:#84C3D6}
+.hl-card-sub{font-size:0.5rem;color:#84C3D6;letter-spacing:0.02em;margin-top:1px;font-weight:600}
+.hl-card-model{top:0.65rem;left:0.65rem}
+.hl-card-detect{top:0.65rem;right:0.65rem;min-width:8.5rem;border-color:#37434F}
+.hl-card-speed{bottom:0.65rem;left:0.65rem}
+.hl-status-dot{width:5px;height:5px;border-radius:50%}
+
+/* Bottom diagnostic probability panel */
+.hl-readout{padding:0.7rem 0.85rem 0.8rem;background:#13161B;border-top:1px solid #2A2F39}
+.hl-readout-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:0.55rem}
+.hl-model{font-size:0.5rem;letter-spacing:0.04em;text-transform:uppercase;color:#6B7280;font-weight:600}
+.hl-risk{display:inline-flex;align-items:center;gap:0.3rem;padding:0.12rem 0.5rem;border-radius:2px;font-size:0.5rem;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;background:rgba(192,138,74,0.13);color:#C99A5E;border:1px solid rgba(192,138,74,0.32)}
+.hl-risk i{width:4px;height:4px;border-radius:50%;background:#C99A5E}
+.cf-row{display:flex;align-items:center;gap:0.5rem;margin-bottom:0.36rem}
+.cf-row:last-child{margin-bottom:0}
+.cf-lbl{font-size:0.5625rem;color:#9AA3B0;width:5rem;flex-shrink:0;letter-spacing:0.01em}
+.cf-track{flex:1;height:4px;background:#22272F;border-radius:1px;overflow:hidden}
+.cf-fill{height:100%;border-radius:1px;background:#5BA8C4;animation:progress-fill 1.4s var(--ease-out) both}
+.cf-pct{font-size:0.5625rem;color:#B6BDC8;width:2rem;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+
+@keyframes hl-blink{0%,62%{opacity:1}63%,100%{opacity:0.28}}
+@media(prefers-reduced-motion:reduce){ .hl-top-status i{animation:none!important} }
+
+/* ── MARQUEE ── */
+.marquee-wrap{
+  overflow:hidden;padding:0.875rem 0;
+  border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+  background:#fff;
+}
+.marquee-inner{display:flex;gap:3.5rem;width:max-content;animation:marquee 30s linear infinite}
+.marquee-inner:hover{animation-play-state:paused}
+.marquee-item{display:flex;align-items:center;gap:0.4rem;font-size:0.75rem;font-weight:600;color:var(--text-3);white-space:nowrap;font-family:'JetBrains Mono',monospace;letter-spacing:0.02em}
+
+/* ── FEATURES SECTION (zigzag) ── */
+.feat-section{background:#fff;padding:clamp(5rem,9vw,8rem) 0}
+.feat-section-head{text-align:center;padding:0 clamp(1.25rem,5vw,4rem);margin-bottom:clamp(3rem,6vw,5rem)}
+.section-tag{display:inline-flex;align-items:center;gap:0.5rem;padding:0.3rem 0.875rem;border-radius:9999px;background:rgba(0,168,204,0.06);border:1px solid rgba(0,168,204,0.22);font-size:0.6875rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--cyan);font-family:'JetBrains Mono',monospace;margin-bottom:1.25rem}
+.section-h2{font-family:'Outfit',sans-serif;font-size:clamp(1.875rem,3.5vw,2.625rem);font-weight:800;letter-spacing:-0.035em;line-height:1.15;color:var(--text-1);margin-bottom:0.875rem}
+.section-sub{font-size:0.9375rem;color:var(--text-2);max-width:54ch;margin-inline:auto;line-height:1.7}
+
+.feat-row{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  align-items:center;
+  gap:0;
+  border-top:1px solid var(--border);
+}
+.feat-row:last-child{border-bottom:1px solid var(--border)}
+@media(max-width:800px){.feat-row{grid-template-columns:1fr}}
+.feat-text{padding:clamp(3rem,5vw,4.5rem) clamp(1.5rem,5vw,4rem)}
+.feat-visual{
+  background:var(--bg);
+  display:flex;align-items:center;justify-content:center;
+  min-height:22rem;
+  border-left:1px solid var(--border);
+  position:relative;overflow:hidden;
+}
+.feat-row.flip .feat-text{order:2}
+.feat-row.flip .feat-visual{order:1;border-left:none;border-right:1px solid var(--border)}
+@media(max-width:800px){.feat-row .feat-visual,.feat-row.flip .feat-visual{order:initial;border:none;border-top:1px solid var(--border);min-height:14rem}.feat-row .feat-text,.feat-row.flip .feat-text{order:initial}}
+
+.feat-icon{width:2.75rem;height:2.75rem;border-radius:0.75rem;display:flex;align-items:center;justify-content:center;margin-bottom:1.25rem}
+.feat-h{font-family:'Outfit',sans-serif;font-size:1.25rem;font-weight:800;color:var(--text-1);letter-spacing:-0.025em;margin-bottom:0.625rem}
+.feat-p{font-size:0.9375rem;color:var(--text-3);line-height:1.7;margin-bottom:1.25rem;max-width:40ch}
+.feat-detail{display:flex;flex-direction:column;gap:0.5rem}
+.feat-point{display:flex;align-items:center;gap:0.5rem;font-size:0.8125rem;color:var(--text-2)}
+.feat-point-dot{width:5px;height:5px;border-radius:50%;background:var(--cyan);flex-shrink:0}
+
+/* Feature visuals */
+.fv-bars{padding:2rem;width:100%}
+.fv-bar-row{display:flex;align-items:center;gap:0.75rem;margin-bottom:0.75rem}
+.fv-lbl{font-size:0.6875rem;font-family:'JetBrains Mono',monospace;color:var(--text-3);width:5.5rem;flex-shrink:0}
+.fv-track{flex:1;height:6px;background:rgba(14,30,61,0.07);border-radius:9999px;overflow:hidden}
+.fv-fill{height:100%;border-radius:9999px;background:linear-gradient(90deg,var(--cyan),#4D9FFF);animation:progress-fill 2s var(--ease-out) both}
+.fv-pct{font-size:0.6875rem;font-family:'JetBrains Mono',monospace;color:var(--text-3);width:2.5rem;text-align:right}
+.fv-model-badge{display:inline-flex;align-items:center;gap:0.375rem;padding:0.25rem 0.75rem;border-radius:9999px;background:var(--cyan-dim);border:1px solid rgba(0,168,204,0.25);font-size:0.6875rem;font-family:'JetBrains Mono',monospace;color:var(--cyan);font-weight:600;margin-top:0.75rem}
+
+/* Heatmap visual */
+.fv-heatmap{
+  width:90%;aspect-ratio:4/3;border-radius:0.875rem;overflow:hidden;
+  background:#0C0F18;position:relative;
+}
+.fv-heatmap-scan{position:absolute;left:0;right:0;height:1.5px;background:linear-gradient(90deg,transparent,rgba(0,207,255,0.6),transparent);animation:scan-line 3s ease-in-out infinite}
+.fv-heatmap-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(0,207,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,207,255,0.03) 1px,transparent 1px);background-size:18px 18px}
+.fv-heat-blob{position:absolute;top:28%;left:50%;width:60px;height:60px;border-radius:50%;background:radial-gradient(circle,rgba(255,80,0,0.5),rgba(255,200,0,0.25) 50%,transparent 70%);filter:blur(6px);transform:translate(-50%,-50%)}
+
+/* PDF preview visual */
+.fv-pdf{
+  width:75%;background:#fff;border:1px solid var(--border);border-radius:0.75rem;
+  box-shadow:0 8px 32px rgba(14,30,61,0.1);overflow:hidden;
+}
+.fv-pdf-head{padding:0.625rem 0.875rem;border-bottom:1px solid var(--border);background:var(--bg);display:flex;align-items:center;gap:0.4rem}
+.fv-pdf-dot{width:7px;height:7px;border-radius:50%}
+.fv-pdf-body{padding:0.75rem 0.875rem;display:flex;flex-direction:column;gap:0.5rem}
+.fv-pdf-line{height:6px;border-radius:9999px;background:rgba(14,30,61,0.08)}
+.fv-pdf-line.hi{background:linear-gradient(90deg,var(--cyan),rgba(0,168,204,0.3))}
+.fv-pdf-block{height:3.5rem;border-radius:0.375rem;background:rgba(14,30,61,0.04);border:1px solid var(--border);margin-top:0.25rem}
+
+/* ── PIPELINE (vertical timeline) ── */
+.pipe-section{
+  padding:clamp(5rem,9vw,8rem) clamp(1.25rem,5vw,4rem);
+  background:var(--bg);
+}
+.pipe-inner{max-width:64rem;margin:0 auto}
+.pipe-head{margin-bottom:clamp(2.5rem,5vw,4rem)}
+/* Outer rail: 1px connector + flexible content. minmax(0,1fr) prevents
+   the content track from ever collapsing to min-content (grid blowout fix). */
+.pipe-grid{
+  display:grid;
+  grid-template-columns:1px minmax(0,1fr);
+  gap:0 2rem;
+  position:relative;
+}
+.pipe-line{
+  width:1px;background:linear-gradient(to bottom,transparent,var(--cyan) 8%,var(--cyan) 92%,transparent);
+  position:relative;
+}
+.pipe-steps{display:flex;flex-direction:column;gap:1rem;min-width:0}
+/* Each step is a self-contained card — NO inner grid. The number badge is
+   absolutely positioned over the connector; the body flows full card width. */
+.pipe-step{
+  position:relative;
+  min-width:0;
+  padding:1.5rem 1.75rem;
+  background:rgba(255,255,255,0.72);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  border:1px solid var(--border);
+  border-radius:1rem;
+  box-shadow:0 1px 3px rgba(14,30,61,0.04),0 8px 22px rgba(14,30,61,0.05);
+  transition:transform .22s cubic-bezier(.16,1,.3,1),box-shadow .22s,border-color .22s;
+}
+.pipe-step:hover{transform:translateY(-2px);border-color:rgba(0,168,204,0.28);box-shadow:0 2px 6px rgba(14,30,61,0.05),0 14px 34px rgba(14,30,61,0.08)}
+.pipe-num-wrap{
+  position:absolute;left:-3.375rem;top:1.5rem;
+  width:2.5rem;height:2.5rem;border-radius:50%;
+  background:#fff;border:1px solid rgba(0,168,204,0.25);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 10px rgba(0,168,204,0.14);
+  z-index:1;
+}
+.pipe-num{font-family:'Outfit',sans-serif;font-size:0.8125rem;font-weight:800;color:var(--cyan)}
+.pipe-step-body{min-width:0}
+.pipe-step-h{font-family:'Outfit',sans-serif;font-size:1.0625rem;font-weight:700;color:var(--text-1);letter-spacing:-0.02em;margin-bottom:0.5rem;text-wrap:balance}
+/* Normal paragraph flow — never break-all, never word-by-word */
+.pipe-step-p{font-size:0.9375rem;color:var(--text-3);line-height:1.7;max-width:62ch;overflow-wrap:break-word;word-break:normal;hyphens:none;text-wrap:pretty}
+.pipe-step-tag{display:inline-flex;align-items:center;gap:0.375rem;margin-top:0.875rem;padding:0.25rem 0.7rem;border-radius:9999px;font-size:0.625rem;font-family:'JetBrains Mono',monospace;font-weight:600;letter-spacing:0.06em;background:var(--cyan-dim);border:1px solid rgba(0,168,204,0.22);color:var(--cyan)}
+@media(max-width:640px){
+  .pipe-grid{grid-template-columns:1fr;gap:0}
+  .pipe-line{display:none}
+  .pipe-num-wrap{position:static;left:auto;top:auto;margin-bottom:0.875rem}
+  .pipe-step{padding:1.25rem 1.25rem}
+  .pipe-step-body{padding-left:0}
+}
+
+/* ── STATS (editorial light) ── */
+.stats-section{
+  background:#fff;
+  border-top:3px solid var(--cyan);
+  padding:clamp(3.5rem,7vw,6rem) clamp(1.25rem,5vw,4rem);
+}
+.stats-inner{max-width:72rem;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+@media(max-width:700px){.stats-inner{grid-template-columns:1fr 1fr}}
+.stat-cell{
+  padding:clamp(1.5rem,3vw,2.5rem) 1.5rem;
+  border-right:1px solid var(--border);text-align:center;
+}
+.stat-cell:last-child{border-right:none}
+@media(max-width:700px){.stat-cell{border-right:none;border-bottom:1px solid var(--border)}.stat-cell:nth-child(odd){border-right:1px solid var(--border)}}
+.stat-n{font-family:'Outfit',sans-serif;font-size:clamp(2.25rem,4vw,3rem);font-weight:900;letter-spacing:-0.05em;color:var(--cyan);line-height:1;margin-bottom:0.5rem}
+.stat-lbl{font-size:0.75rem;font-family:'JetBrains Mono',monospace;color:var(--text-3);letter-spacing:0.06em;text-transform:uppercase}
+
+/* ── CTA (split) ── */
+.cta-section{
+  padding:clamp(5rem,9vw,7rem) clamp(1.25rem,5vw,4rem);
+  background:var(--bg);
+  position:relative;overflow:hidden;
+}
+.cta-section::before{content:'';position:absolute;top:0;inset-inline:0;height:1px;background:linear-gradient(90deg,transparent,rgba(0,168,204,0.3),transparent)}
+.cta-inner{
+  max-width:72rem;margin:0 auto;
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:clamp(2rem,5vw,5rem);align-items:center;
+}
+@media(max-width:700px){.cta-inner{grid-template-columns:1fr}}
+.cta-left{}
+.cta-h{font-family:'Outfit',sans-serif;font-size:clamp(2rem,3.5vw,3rem);font-weight:900;letter-spacing:-0.04em;line-height:1.1;color:var(--text-1);margin-bottom:0.875rem}
+.cta-sub{font-size:0.9375rem;color:var(--text-2);line-height:1.7;max-width:44ch;margin-bottom:1.75rem}
+.cta-note{font-size:0.75rem;color:var(--text-3);margin-top:0.875rem;font-family:'JetBrains Mono',monospace;letter-spacing:0.03em}
+.cta-right{background:#fff;border:1px solid var(--border);border-radius:1.25rem;padding:2rem;box-shadow:0 4px 24px rgba(14,30,61,0.06)}
+.cta-card-h{font-family:'Outfit',sans-serif;font-size:1.0625rem;font-weight:700;color:var(--text-1);letter-spacing:-0.02em;margin-bottom:0.375rem}
+.cta-card-sub{font-size:0.8125rem;color:var(--text-3);margin-bottom:1.5rem}
+.cta-card-list{display:flex;flex-direction:column;gap:0.625rem;margin-bottom:1.75rem}
+.cta-card-row{display:flex;align-items:center;gap:0.625rem;font-size:0.8125rem;color:var(--text-2)}
+.cta-card-check{width:1.25rem;height:1.25rem;border-radius:50%;background:rgba(5,150,105,0.09);border:1px solid rgba(5,150,105,0.25);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+/* ── FOOTER ── */
+footer{
+  background:#fff;
+  border-top:1px solid var(--border);
+  padding:2.5rem clamp(1.25rem,5vw,4rem) 2rem;
+}
+.foot-inner{max-width:72rem;margin:0 auto;display:grid;grid-template-columns:1fr auto auto;gap:2rem;align-items:start}
+@media(max-width:600px){.foot-inner{grid-template-columns:1fr}}
+.foot-brand{display:flex;align-items:center;gap:0.625rem;margin-bottom:0.625rem}
+.foot-mark{width:1.5rem;height:1.5rem;border-radius:0.375rem;background:linear-gradient(135deg,#2D6BFF 0%,#7C4DFF 100%);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(99,76,255,0.32)}
+.foot-name{font-family:'Outfit',sans-serif;font-size:0.875rem;font-weight:700;color:var(--text-2)}
+.foot-disclaimer{font-size:0.75rem;color:var(--text-3);max-width:32ch;line-height:1.6}
+.foot-col-h{font-family:'JetBrains Mono',monospace;font-size:0.5625rem;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-3);margin-bottom:0.75rem}
+.foot-links{display:flex;flex-direction:column;gap:0.375rem}
+.foot-link{font-size:0.8125rem;color:var(--text-3);text-decoration:none;transition:color 0.15s}
+.foot-link:hover{color:var(--cyan)}
+.foot-mono{font-family:'JetBrains Mono',monospace;font-size:0.5625rem;color:rgba(14,30,61,0.22);letter-spacing:0.04em;margin-top:0.5rem}
+
+/* ── Scroll reveal ── */
+.r{opacity:0;transform:translateY(18px);transition:opacity 0.55s var(--ease-out),transform 0.55s var(--ease-out)}
+.r.v{opacity:1;transform:translateY(0)}
+.r.d1{transition-delay:0.06s}.r.d2{transition-delay:0.12s}.r.d3{transition-delay:0.18s}.r.d4{transition-delay:0.24s}
+
+/* ── Accessibility ── */
+.skip-link{
+  position:absolute;inset-inline-start:0;top:-100%;z-index:200;
+  background:var(--cyan);color:#fff;padding:0.6rem 1rem;border-radius:0 0 0.5rem 0;
+  font-size:0.8125rem;font-weight:600;text-decoration:none;transition:top 0.15s var(--ease-out);
+}
+.skip-link:focus{top:0}
+a:focus-visible,button:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:0.375rem}
+nav .nav-solid:focus-visible,.btn-primary:focus-visible{outline-offset:3px}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:0.001ms!important;animation-iteration-count:1!important;transition-duration:0.001ms!important;scroll-behavior:auto!important}
+  .r{opacity:1!important;transform:none!important}
+  .hero-text,.hero-terminal{animation:none!important}
+  .marquee-inner{animation:none!important}
+}
+</style>
+</head>
+<body>
+
+<a href="#main" class="skip-link">Skip to content</a>
+
+<!-- NAV -->
+<nav aria-label="Primary">
+  <a class="nav-logo" href="index.html">
+    <div class="nav-logo-mark">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-linecap="round">
+        <circle cx="11" cy="13" r="6" stroke-width="1.9"/>
+        <circle cx="11" cy="13" r="2" fill="#fff" stroke="none"/>
+        <path d="M15.6 8.4 L 19.6 4.4" stroke-width="2"/>
+        <path d="M17.4 11.3 L 21.4 10.2" stroke-width="1.7" opacity="0.6"/>
+        <path d="M13.7 6.6 L 14.8 2.6" stroke-width="1.7" opacity="0.6"/>
+      </svg>
+    </div>
+    <span class="nav-logo-text">LuminaRay <span class="nav-ai">AI</span></span>
+  </a>
+  <div class="nav-links">
+    <a href="#features" class="nav-link">Features</a>
+    <a href="#pipeline" class="nav-link">How it Works</a>
+    <a href="#stats" class="nav-link">Technology</a>
+  </div>
+  <div class="nav-right">
+    <a href="login.html" class="nav-outline">Sign In</a>
+    <a href="register.html" class="nav-solid">Get Started</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="main" tabindex="-1">
+  <!-- Left: text content -->
+  <div class="hero-text">
+    <div class="hero-eyebrow">
+      <span class="hero-eyebrow-dot"></span>
+      AI-Powered Radiology
+    </div>
+    <h1 class="hero-h1">
+      Chest X-Ray<br/>Analysis by<br/><span>AI</span>
+    </h1>
+    <p class="hero-desc">
+      DenseNet-121 trained on 14 CheXpert pathologies. Grad-CAM++ attention maps. Clinical PDF reports with Gemini AI consultation — in under 30 seconds.
+    </p>
+    <div class="hero-btns">
+      <a href="register.html" class="btn-primary">
+        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        Start Free Analysis
+      </a>
+      <a href="login.html" class="btn-secondary">Sign In to Workspace</a>
+    </div>
+    <div class="hero-trust">
+      <div class="tr-item">
+        <div class="tr-check">
+          <svg width="7" height="7" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:#059669"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+        </div>
+        Free forever
+      </div>
+      <div class="tr-sep"></div>
+      <div class="tr-item">
+        <div class="tr-check">
+          <svg width="7" height="7" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:#059669"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+        </div>
+        No credit card
+      </div>
+      <div class="tr-sep"></div>
+      <div class="tr-item">
+        <div class="tr-check">
+          <svg width="7" height="7" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:#059669"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+        </div>
+        Full audit trail
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: terminal display (decorative) -->
+  <div class="hero-terminal" aria-hidden="true">
+    <div class="hl-frame">
+      <div class="hl-top">
+        <span class="hl-dot"></span>
+        <span class="hl-dot"></span>
+        <span class="hl-dot"></span>
+        <span class="hl-top-title">Study Viewer · Chest PA</span>
+        <span class="hl-top-status"><i></i>AI-CAD Processing</span>
+      </div>
+
+      <div class="hl-view">
+        <!-- Chest radiograph (grayscale, DICOM-style) -->
+        <svg class="hl-chest" viewBox="0 0 200 220" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+          <defs>
+            <radialGradient id="lung" cx="50%" cy="44%" r="58%">
+              <stop offset="0%" stop-color="#23272d"/><stop offset="62%" stop-color="#15181c"/><stop offset="100%" stop-color="#0b0d10"/>
+            </radialGradient>
+            <radialGradient id="heart" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="rgba(228,233,240,0.50)"/><stop offset="60%" stop-color="rgba(228,233,240,0.20)"/><stop offset="100%" stop-color="rgba(228,233,240,0)"/>
+            </radialGradient>
+            <filter id="soft"><feGaussianBlur stdDeviation="2.4"/></filter>
+          </defs>
+          <ellipse cx="100" cy="108" rx="80" ry="96" fill="url(#lung)"/>
+          <rect x="90" y="34" width="20" height="158" fill="rgba(210,218,230,0.07)" filter="url(#soft)"/>
+          <line x1="100" y1="38" x2="100" y2="190" stroke="rgba(220,226,236,0.30)" stroke-width="3"/>
+          <g stroke="rgba(210,218,230,0.18)" stroke-width="1.4">
+            <line x1="93" y1="56" x2="107" y2="56"/><line x1="93" y1="74" x2="107" y2="74"/><line x1="93" y1="92" x2="107" y2="92"/>
+            <line x1="93" y1="110" x2="107" y2="110"/><line x1="93" y1="128" x2="107" y2="128"/><line x1="93" y1="146" x2="107" y2="146"/>
+          </g>
+          <path d="M56 58 Q82 47 98 58" stroke="rgba(214,222,232,0.36)" stroke-width="2.4" fill="none"/>
+          <path d="M102 58 Q120 47 144 58" stroke="rgba(214,222,232,0.36)" stroke-width="2.4" fill="none"/>
+          <g stroke="rgba(204,212,224,0.22)" stroke-width="1.7" fill="none">
+            <path d="M44 80 Q72 71 95 84"/><path d="M40 100 Q70 92 96 106"/><path d="M40 122 Q72 114 97 128"/><path d="M44 144 Q74 138 97 152"/><path d="M50 164 Q76 160 97 172"/>
+            <path d="M156 80 Q128 71 105 84"/><path d="M160 100 Q130 92 104 106"/><path d="M160 122 Q128 114 103 128"/><path d="M156 144 Q126 138 103 152"/><path d="M150 164 Q124 160 103 172"/>
+          </g>
+          <ellipse cx="90" cy="142" rx="36" ry="32" fill="url(#heart)"/>
+          <ellipse cx="90" cy="142" rx="30" ry="27" fill="rgba(228,233,240,0.10)" filter="url(#soft)"/>
+          <path d="M44 174 Q72 192 100 176" stroke="rgba(204,212,224,0.26)" stroke-width="2" fill="none"/>
+          <path d="M100 176 Q130 192 156 172" stroke="rgba(204,212,224,0.26)" stroke-width="2" fill="none"/>
+        </svg>
+
+        <div class="hl-grain"></div>
+        <div class="hl-vignette"></div>
+
+        <!-- DICOM annotations -->
+        <span class="hl-lat" style="top:0.55rem;left:50%;transform:translateX(-50%)">R</span>
+        <div class="hl-anno br">
+          W 2048 &nbsp; L 1024<br>120 kV &nbsp; 4.0 mAs<br><b>ZOOM 100%</b>
+        </div>
+
+        <!-- AI-CAD detection markup (flat) -->
+        <div class="hl-cad" style="top:52%;left:39%;width:21%;height:22%">
+          <span class="hl-cad-tag">AI · Cardiomegaly 87%</span>
+        </div>
+        <div class="hl-cad sec" style="top:31%;left:60%;width:9%;height:10%"></div>
+
+        <!-- PACS readout panels -->
+        <div class="hl-card hl-card-model">
+          <div class="hl-card-k">Model</div>
+          <div class="hl-card-v">DenseNet-121</div>
+        </div>
+        <div class="hl-card hl-card-detect">
+          <div class="hl-card-k"><span class="hl-status-dot" style="background:#C99A5E"></span>CAD Finding</div>
+          <div class="hl-card-v">Cardiomegaly</div>
+          <div class="hl-card-sub">Confidence 87%</div>
+        </div>
+        <div class="hl-card hl-card-speed">
+          <div class="hl-card-k"><span class="hl-status-dot" style="background:#5BA8C4"></span>Inference</div>
+          <div class="hl-card-v cyan">0.8 s</div>
+        </div>
+      </div>
+
+      <div class="hl-readout">
+        <div class="hl-readout-head">
+          <span class="hl-model">CheXpert · 14 Classes · Grad-CAM++</span>
+          <span class="hl-risk"><i></i>Moderate-High</span>
+        </div>
+        <div class="cf-row"><span class="cf-lbl">Cardiomegaly</span><div class="cf-track"><div class="cf-fill" style="width:87%;animation-delay:0.15s"></div></div><span class="cf-pct">87%</span></div>
+        <div class="cf-row"><span class="cf-lbl">Pleural Eff.</span><div class="cf-track"><div class="cf-fill" style="width:72%;animation-delay:0.3s"></div></div><span class="cf-pct">72%</span></div>
+        <div class="cf-row"><span class="cf-lbl">Atelectasis</span><div class="cf-track"><div class="cf-fill" style="width:43%;animation-delay:0.45s"></div></div><span class="cf-pct">43%</span></div>
+        <div class="cf-row"><span class="cf-lbl">Pneumonia</span><div class="cf-track"><div class="cf-fill" style="width:26%;animation-delay:0.6s"></div></div><span class="cf-pct">26%</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-wrap" aria-hidden="true">
+  <div class="marquee-inner">
+    <span class="marquee-item"><svg width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:var(--cyan)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg> DenseNet-121</span>
+    <span class="marquee-item"><svg width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:var(--cyan)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg> Grad-CAM++ Heatmaps</span>
+    <span class="marquee-item"><svg width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:var(--cyan)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg> 14 CheXpert Pathologies</span>
+    <span class="marquee-item"><svg width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:var(--cyan)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg> Gemini AI Consultation</span>
+    <span class="marquee-item"><svg width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:var(--cyan)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> Clinical PDF Reports</span>
+    <span class="marquee-item"><svg width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:var(--cyan)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> 6 Risk Levels</span>
+    <span class="marquee-item"><svg width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:var(--cyan)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg> DenseNet-121</span>
+    <span class="marquee-item"><svg width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:var(--cyan)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg> Grad-CAM++ Heatmaps</span>
+    <span class="marquee-item"><svg width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:var(--cyan)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg> 14 CheXpert Pathologies</span>
+    <span class="marquee-item"><svg width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:var(--cyan)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg> Gemini AI Consultation</span>
+    <span class="marquee-item"><svg width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:var(--cyan)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> Clinical PDF Reports</span>
+    <span class="marquee-item"><svg width="10" height="10" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:var(--cyan)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> 6 Risk Levels</span>
+  </div>
+</div>
+
+<!-- FEATURES (zigzag rows) -->
+<section class="feat-section" id="features">
+  <div class="feat-section-head r">
+    <div class="section-tag">Platform Capabilities</div>
+    <h2 class="section-h2">Built for real clinical workflows</h2>
+    <p class="section-sub">Enterprise-grade AI inference built on peer-reviewed deep learning with full explainability and clinical reporting.</p>
+  </div>
+
+  <!-- Row 1: DenseNet-121 -->
+  <div class="feat-row r">
+    <div class="feat-text">
+      <div class="feat-icon" style="background:rgba(0,168,204,0.08);border:1px solid rgba(0,168,204,0.2)">
+        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:var(--cyan)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+      </div>
+      <h3 class="feat-h">DenseNet-121 Neural Network</h3>
+      <p class="feat-p">Trained on the CheXpert benchmark across 14 thoracic pathologies with multi-label classification. No demo mode — real inference on every upload.</p>
+      <div class="feat-detail">
+        <div class="feat-point"><span class="feat-point-dot"></span>Multi-label classification across all 14 classes simultaneously</div>
+        <div class="feat-point"><span class="feat-point-dot"></span>224×224 normalized input with CheXpert preprocessing standards</div>
+        <div class="feat-point"><span class="feat-point-dot"></span>Confidence score per pathology with threshold-based detection</div>
+      </div>
+    </div>
+    <div class="feat-visual">
+      <div class="fv-bars" style="max-width:22rem">
+        <div style="margin-bottom:1rem">
+          <p style="font-size:0.5625rem;font-family:'JetBrains Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-3);margin-bottom:0.75rem">Model Output · 14 Classes</p>
+        </div>
+        <div class="fv-bar-row"><span class="fv-lbl">Cardiomegaly</span><div class="fv-track"><div class="fv-fill" style="width:87%;animation-delay:0.1s"></div></div><span class="fv-pct">87%</span></div>
+        <div class="fv-bar-row"><span class="fv-lbl">Pleural Eff.</span><div class="fv-track"><div class="fv-fill" style="width:72%;animation-delay:0.2s"></div></div><span class="fv-pct">72%</span></div>
+        <div class="fv-bar-row"><span class="fv-lbl">Atelectasis</span><div class="fv-track"><div class="fv-fill" style="width:43%;animation-delay:0.3s"></div></div><span class="fv-pct">43%</span></div>
+        <div class="fv-bar-row"><span class="fv-lbl">Pneumonia</span><div class="fv-track"><div class="fv-fill" style="width:26%;animation-delay:0.4s"></div></div><span class="fv-pct">26%</span></div>
+        <div class="fv-bar-row"><span class="fv-lbl">Consolidation</span><div class="fv-track"><div class="fv-fill" style="width:18%;animation-delay:0.5s"></div></div><span class="fv-pct">18%</span></div>
+        <div style="margin-top:1rem">
+          <span class="fv-model-badge">
+            <svg width="9" height="9" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:var(--cyan)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+            DenseNet-121 · CheXpert · Multi-label
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2: Grad-CAM++ (flipped) -->
+  <div class="feat-row flip r d1">
+    <div class="feat-text">
+      <div class="feat-icon" style="background:rgba(37,99,235,0.08);border:1px solid rgba(37,99,235,0.2)">
+        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:#2563EB"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M15 12a3 3 0 11-6 0 3 3 0 016 0zM2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+      </div>
+      <h3 class="feat-h">Grad-CAM++ Explainability</h3>
+      <p class="feat-p">Visual attention maps show exactly where the AI focuses — making every prediction transparent and clinically interpretable. One heatmap per detected finding.</p>
+      <div class="feat-detail">
+        <div class="feat-point"><span class="feat-point-dot"></span>Per-class attention heatmaps for each positive finding</div>
+        <div class="feat-point"><span class="feat-point-dot"></span>Original, heatmap, and blended overlay views</div>
+        <div class="feat-point"><span class="feat-point-dot"></span>Multi-class selector when multiple findings detected</div>
+      </div>
+    </div>
+    <div class="feat-visual" style="padding:2rem">
+      <div class="fv-heatmap">
+        <div class="fv-heatmap-grid"></div>
+        <div class="fv-heatmap-scan"></div>
+        <div class="fv-heat-blob"></div>
+        <svg width="130" height="98" viewBox="0 0 130 98" fill="none" style="opacity:0.35;position:relative;z-index:1">
+          <ellipse cx="65" cy="52" rx="45" ry="38" stroke="rgba(200,215,240,0.6)" stroke-width="1.2" fill="none"/>
+          <ellipse cx="54" cy="52" rx="19" ry="27" stroke="rgba(200,215,240,0.4)" stroke-width="1" fill="none"/>
+          <ellipse cx="77" cy="52" rx="19" ry="27" stroke="rgba(200,215,240,0.4)" stroke-width="1" fill="none"/>
+          <line x1="65" y1="22" x2="65" y2="82" stroke="rgba(200,215,240,0.3)" stroke-width="2"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 3: PDF + Gemini -->
+  <div class="feat-row r d2">
+    <div class="feat-text">
+      <div class="feat-icon" style="background:rgba(5,150,105,0.08);border:1px solid rgba(5,150,105,0.2)">
+        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:#059669"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+      </div>
+      <h3 class="feat-h">Clinical Reports + AI Chat</h3>
+      <p class="feat-p">Gemini-powered clinical narratives with structured FINDINGS, IMPRESSION, and RECOMMENDATIONS. Export to PDF with 3-panel imaging. Ask follow-up questions via integrated AI chat.</p>
+      <div class="feat-detail">
+        <div class="feat-point"><span class="feat-point-dot"></span>Structured narrative: FINDINGS, IMPRESSION, RISK LEVEL, RECOMMENDATIONS</div>
+        <div class="feat-point"><span class="feat-point-dot"></span>PDF with original, heatmap, and overlay panels side by side</div>
+        <div class="feat-point"><span class="feat-point-dot"></span>Gemini AI consultation with full scan context</div>
+      </div>
+    </div>
+    <div class="feat-visual" style="padding:2rem">
+      <div class="fv-pdf">
+        <div class="fv-pdf-head">
+          <div class="fv-pdf-dot" style="background:#FF5F57"></div>
+          <div class="fv-pdf-dot" style="background:#FFBD2E"></div>
+          <div class="fv-pdf-dot" style="background:#28C840"></div>
+          <span style="font-size:0.5625rem;font-family:'JetBrains Mono',monospace;color:var(--text-3);margin-left:0.5rem">LuminaRay_Report.pdf</span>
+        </div>
+        <div class="fv-pdf-body">
+          <div class="fv-pdf-line hi" style="width:60%"></div>
+          <div class="fv-pdf-line" style="width:85%"></div>
+          <div class="fv-pdf-line" style="width:70%"></div>
+          <div class="fv-pdf-block"></div>
+          <div class="fv-pdf-line" style="width:90%;margin-top:0.25rem"></div>
+          <div class="fv-pdf-line" style="width:75%"></div>
+          <div class="fv-pdf-line" style="width:80%"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PIPELINE (vertical timeline) -->
+<section class="pipe-section" id="pipeline">
+  <div class="pipe-inner">
+    <div class="pipe-head r">
+      <div class="section-tag">How it Works</div>
+      <h2 class="section-h2">From image to insight<br/>in four steps</h2>
+    </div>
+
+    <div class="pipe-grid">
+      <div class="pipe-line"></div>
+      <div class="pipe-steps">
+
+        <div class="pipe-step r d1" style="position:relative">
+          <div class="pipe-num-wrap">
+            <span class="pipe-num">01</span>
+          </div>
+          <div class="pipe-step-body">
+            <h4 class="pipe-step-h">Upload your chest X-ray</h4>
+            <p class="pipe-step-p">Drag and drop a JPEG, PNG, or DICOM file. Optionally provide patient age, sex, and ID. Maximum 15 MB per image. Grayscale radiographs only.</p>
+            <span class="pipe-step-tag">JPEG · PNG · DICOM</span>
+          </div>
+        </div>
+
+        <div class="pipe-step r d2" style="position:relative">
+          <div class="pipe-num-wrap">
+            <span class="pipe-num">02</span>
+          </div>
+          <div class="pipe-step-body">
+            <h4 class="pipe-step-h">Server preprocessing</h4>
+            <p class="pipe-step-p">The backend normalizes and resizes the image to 224×224 pixels following CheXpert preprocessing standards before passing it to the model.</p>
+            <span class="pipe-step-tag">224×224 · CheXpert Normalization</span>
+          </div>
+        </div>
+
+        <div class="pipe-step r d3" style="position:relative">
+          <div class="pipe-num-wrap">
+            <span class="pipe-num">03</span>
+          </div>
+          <div class="pipe-step-body">
+            <h4 class="pipe-step-h">DenseNet-121 inference + Grad-CAM++</h4>
+            <p class="pipe-step-p">The model scores all 14 pathology classes in a single forward pass. Grad-CAM++ generates a visual attention heatmap for each positive finding with per-class overlay blending.</p>
+            <span class="pipe-step-tag">DenseNet-121 · Grad-CAM++ · 14 Classes</span>
+          </div>
+        </div>
+
+        <div class="pipe-step r d4" style="position:relative">
+          <div class="pipe-num-wrap">
+            <span class="pipe-num">04</span>
+          </div>
+          <div class="pipe-step-body">
+            <h4 class="pipe-step-h">Clinical report generation</h4>
+            <p class="pipe-step-p">Gemini AI writes a structured clinical narrative with FINDINGS, IMPRESSION, RISK LEVEL, and RECOMMENDATIONS. Download as PDF with 3-panel imaging, or ask follow-up questions via AI chat.</p>
+            <span class="pipe-step-tag">Gemini AI · PDF · 6 Risk Levels</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<section class="stats-section" id="stats">
+  <div class="stats-inner">
+    <div class="stat-cell r">
+      <div class="stat-n">14</div>
+      <div class="stat-lbl">CheXpert Pathologies</div>
+    </div>
+    <div class="stat-cell r d1">
+      <div class="stat-n">&lt;30s</div>
+      <div class="stat-lbl">Analysis Time</div>
+    </div>
+    <div class="stat-cell r d2">
+      <div class="stat-n">6</div>
+      <div class="stat-lbl">Risk Severity Levels</div>
+    </div>
+    <div class="stat-cell r d3">
+      <div class="stat-n">100%</div>
+      <div class="stat-lbl">Free Platform Access</div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <div class="cta-inner">
+    <div class="cta-left r">
+      <h2 class="cta-h">Start your free clinical workspace</h2>
+      <p class="cta-sub">Full platform access in under a minute. Every analysis stored with full audit trail. No limits, no cost.</p>
+      <div style="display:flex;gap:0.875rem;flex-wrap:wrap">
+        <a href="register.html" class="btn-primary">
+          <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          Create Free Account
+        </a>
+        <a href="login.html" class="btn-secondary">Sign In</a>
+      </div>
+      <p class="cta-note">Free forever · Research use · Clinical review still required</p>
+    </div>
+
+    <div class="cta-right r d1">
+      <h3 class="cta-card-h">What you get</h3>
+      <p class="cta-card-sub">Everything in one free account</p>
+      <div class="cta-card-list">
+        <div class="cta-card-row">
+          <div class="cta-card-check">
+            <svg width="8" height="8" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:#059669"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+          </div>
+          Unlimited chest X-ray analyses
+        </div>
+        <div class="cta-card-row">
+          <div class="cta-card-check">
+            <svg width="8" height="8" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:#059669"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+          </div>
+          Grad-CAM++ heatmaps per finding
+        </div>
+        <div class="cta-card-row">
+          <div class="cta-card-check">
+            <svg width="8" height="8" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:#059669"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+          </div>
+          PDF reports with 3-panel imaging
+        </div>
+        <div class="cta-card-row">
+          <div class="cta-card-check">
+            <svg width="8" height="8" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:#059669"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+          </div>
+          Gemini AI consultation per scan
+        </div>
+        <div class="cta-card-row">
+          <div class="cta-card-check">
+            <svg width="8" height="8" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:#059669"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+          </div>
+          Full scan history with audit trail
+        </div>
+      </div>
+      <a href="register.html" class="btn-primary" style="width:100%;justify-content:center">
+        Get Started Free
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="foot-inner">
+    <div>
+      <div class="foot-brand">
+        <div class="foot-mark">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-linecap="round">
+            <circle cx="11" cy="13" r="6" stroke-width="1.9"/>
+            <circle cx="11" cy="13" r="2" fill="#fff" stroke="none"/>
+            <path d="M15.6 8.4 L 19.6 4.4" stroke-width="2"/>
+            <path d="M17.4 11.3 L 21.4 10.2" stroke-width="1.7" opacity="0.6"/>
+            <path d="M13.7 6.6 L 14.8 2.6" stroke-width="1.7" opacity="0.6"/>
+          </svg>
+        </div>
+        <span class="foot-name">LuminaRay AI</span>
+      </div>
+      <p class="foot-disclaimer">AI decision-support only. Not verified by a radiologist. Do not use as the sole basis for clinical decisions.</p>
+      <p class="foot-mono" style="margin-top:0.75rem">DenseNet-121 · CheXpert · Grad-CAM++ · Gemini AI</p>
+    </div>
+    <div>
+      <p class="foot-col-h">Platform</p>
+      <div class="foot-links">
+        <a href="login.html" class="foot-link">Sign In</a>
+        <a href="register.html" class="foot-link">Create Account</a>
+        <a href="analysis.html" class="foot-link">New Analysis</a>
+        <a href="history.html" class="foot-link">Scan History</a>
+      </div>
+    </div>
+    <div>
+      <p class="foot-col-h">Technology</p>
+      <div class="foot-links">
+        <a href="#features" class="foot-link">Features</a>
+        <a href="#pipeline" class="foot-link">How it Works</a>
+        <a href="#stats" class="foot-link">Model Stats</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* Redirect if already logged in */
+try {
+  const t = localStorage.getItem('lr_token');
+  if (t) {
+    // Show a subtle sign in link but don't auto-redirect from landing
+  }
+} catch {}
+
+/* Scroll reveal */
+const io = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('v'); io.unobserve(e.target); } });
+}, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+document.querySelectorAll('.r').forEach(el => io.observe(el));
+
+/* Workstation panel — mouse parallax (GPU-friendly, rAF-throttled) */
+(function initHeroParallax() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (window.matchMedia('(hover: none)').matches) return;   // skip on touch
+  const panel = document.querySelector('.hero-terminal');
+  if (!panel) return;
+  let raf = null, tx = 0, ty = 0;
+  function apply() { panel.style.setProperty('--mx', tx.toFixed(3)); panel.style.setProperty('--my', ty.toFixed(3)); raf = null; }
+  panel.addEventListener('pointermove', (e) => {
+    const r = panel.getBoundingClientRect();
+    tx = ((e.clientX - r.left) / r.width  - 0.5) * 2;   // -1 .. 1
+    ty = ((e.clientY - r.top)  / r.height - 0.5) * 2;
+    if (!raf) raf = requestAnimationFrame(apply);
+  });
+  panel.addEventListener('pointerleave', () => { tx = 0; ty = 0; if (!raf) raf = requestAnimationFrame(apply); });
+})();
+</script>
+</body>
+</html>

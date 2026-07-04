@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sign In — LuminaRay AI</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+<link rel="stylesheet" href="shared.css"/>
+<style>
+html, body { height: 100%; margin: 0; }
+body { display: flex; align-items: stretch; overflow: hidden; }
+
+/* ══ Brand panel (left, dark) ══ */
+.brand-panel {
+  flex: 0 0 50%;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(150deg, #010810 0%, #03091A 50%, #050F22 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 3rem 3.5rem;
+}
+@media (max-width: 880px) { .brand-panel { display: none; } }
+
+/* grid overlay */
+.brand-panel::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(0,168,204,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,168,204,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+}
+
+/* glow orbs */
+.b-glow {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(60px);
+}
+.b-glow-1 {
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(0,168,204,0.10) 0%, transparent 65%);
+  top: -100px; right: -80px;
+  animation: glow-drift 28s ease-in-out infinite;
+}
+.b-glow-2 {
+  width: 380px; height: 380px;
+  background: radial-gradient(circle, rgba(60,120,255,0.07) 0%, transparent 65%);
+  bottom: -80px; left: -50px;
+  animation: glow-drift 36s ease-in-out infinite reverse;
+}
+@keyframes glow-drift {
+  0%, 100% { transform: translate(0, 0); }
+  40% { transform: translate(20px, -14px); }
+  70% { transform: translate(-10px, 16px); }
+}
+
+/* content */
+.brand-inner { position: relative; z-index: 1; }
+
+.b-logo {
+  display: flex; align-items: center; gap: 0.75rem;
+  text-decoration: none; margin-bottom: 3rem;
+}
+.b-logo-mark {
+  width: 2.125rem; height: 2.125rem; border-radius: 0.5625rem;
+  background: linear-gradient(135deg, #2D6BFF 0%, #7C4DFF 100%);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 0 1px rgba(99,76,255,0.35), 0 0 22px rgba(99,76,255,0.32);
+}
+.b-logo-text { font-family: 'Outfit', sans-serif; font-size: 1.0625rem; font-weight: 700; color: #E8F2FF; letter-spacing: -0.02em; }
+
+.b-heading {
+  font-family: 'Outfit', sans-serif;
+  font-size: clamp(1.875rem, 3vw, 2.5rem);
+  font-weight: 800; letter-spacing: -0.04em; line-height: 1.12;
+  color: #E8F2FF; margin-bottom: 0.75rem;
+}
+.b-heading .cy { color: #00C8F0; }
+.b-sub { font-size: 0.9375rem; color: #506B87; line-height: 1.65; max-width: 40ch; margin-bottom: 2.5rem; }
+
+/* pipeline visualization */
+.pipeline-wrap {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 1.125rem;
+  padding: 1.25rem 1.375rem;
+}
+.pipeline-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.5rem; letter-spacing: 0.12em; text-transform: uppercase;
+  color: #2E4860; margin-bottom: 1rem;
+}
+.pipeline-steps {
+  display: flex; align-items: center; gap: 0;
+}
+.p-step {
+  flex: 1; text-align: center;
+}
+.p-step-icon {
+  width: 2rem; height: 2rem;
+  border-radius: 0.5rem;
+  background: rgba(0,168,204,0.10);
+  border: 1px solid rgba(0,168,204,0.18);
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 0.375rem;
+}
+.p-step-name {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.4375rem; letter-spacing: 0.08em; text-transform: uppercase;
+  color: #3A5978;
+}
+.p-arrow {
+  flex-shrink: 0;
+  color: rgba(0,168,204,0.25);
+  padding: 0 0.125rem;
+  margin-bottom: 0.625rem;
+}
+
+/* bottom stat row */
+.brand-stats {
+  display: flex; gap: 2rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid rgba(255,255,255,0.05);
+}
+.b-stat-val {
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.375rem; font-weight: 800; letter-spacing: -0.04em;
+  color: #00A8CC;
+}
+.b-stat-label {
+  font-size: 0.6875rem; color: #3A5978;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  margin-top: 1px;
+}
+
+/* ══ Auth panel (right, light) ══ */
+.auth-panel {
+  flex: 1;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 3rem 2rem;
+  background: var(--bg-base);
+  overflow-y: auto;
+  position: relative;
+}
+.auth-panel::before {
+  content: '';
+  position: absolute;
+  width: 480px; height: 480px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(0,168,204,0.055) 0%, transparent 65%);
+  top: -100px; right: -100px; pointer-events: none;
+}
+
+.auth-box { width: 100%; max-width: 21rem; position: relative; z-index: 1; }
+
+/* mobile logo */
+.auth-logo-m {
+  display: none; align-items: center; gap: 0.625rem;
+  margin-bottom: 2rem; text-decoration: none;
+}
+@media (max-width: 880px) { .auth-logo-m { display: flex; } }
+.auth-logo-m-mark {
+  width: 1.875rem; height: 1.875rem; border-radius: 0.5rem;
+  background: linear-gradient(135deg, #2D6BFF 0%, #7C4DFF 100%);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 0 1px rgba(99,76,255,0.25), 0 4px 14px rgba(99,76,255,0.28);
+}
+
+.auth-heading {
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.875rem; font-weight: 800;
+  letter-spacing: -0.035em; color: var(--text-primary);
+  margin-bottom: 0.375rem;
+}
+.auth-sub { font-size: 0.875rem; color: var(--text-tertiary); margin-bottom: 2rem; line-height: 1.5; }
+
+.form-field { margin-bottom: 1.125rem; }
+
+.auth-footer-text { margin-top: 1.75rem; text-align: center; font-size: 0.875rem; color: var(--text-tertiary); }
+.auth-footer-link { color: var(--cyan); font-weight: 600; text-decoration: none; transition: opacity 0.15s; }
+.auth-footer-link:hover { opacity: 0.75; }
+
+.pw-wrap { position: relative; }
+.pw-toggle {
+  position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%);
+  background: none; border: none; color: var(--text-tertiary); cursor: pointer;
+  padding: 0.25rem; border-radius: 0.25rem; transition: color 0.15s; display: flex;
+}
+.pw-toggle:hover { color: var(--text-secondary); }
+</style>
+</head>
+<body>
+
+<!-- Brand Panel -->
+<div class="brand-panel lr-fade">
+  <div class="b-glow b-glow-1"></div>
+  <div class="b-glow b-glow-2"></div>
+
+  <div class="brand-inner">
+    <a class="b-logo" href="index.html">
+      <div class="b-logo-mark">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-linecap="round">
+          <circle cx="11" cy="13" r="6" stroke-width="1.9"/>
+          <circle cx="11" cy="13" r="2" fill="#fff" stroke="none"/>
+          <path d="M15.6 8.4 L 19.6 4.4" stroke-width="2"/>
+          <path d="M17.4 11.3 L 21.4 10.2" stroke-width="1.7" opacity="0.6"/>
+          <path d="M13.7 6.6 L 14.8 2.6" stroke-width="1.7" opacity="0.6"/>
+        </svg>
+      </div>
+      <span class="b-logo-text">LuminaRay AI</span>
+    </a>
+
+    <h2 class="b-heading">AI-powered<br/><span class="cy">chest radiology</span></h2>
+    <p class="b-sub">Upload a chest X-ray and receive a structured clinical report with Grad-CAM++ visual explainability in seconds.</p>
+
+    <!-- Pipeline visualization -->
+    <div class="pipeline-wrap">
+      <p class="pipeline-label">Analysis Pipeline</p>
+      <div class="pipeline-steps">
+        <div class="p-step">
+          <div class="p-step-icon">
+            <svg width="14" height="14" fill="none" stroke="#00A8CC" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+              <path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+          </div>
+          <p class="p-step-name">Upload X-Ray</p>
+        </div>
+        <svg class="p-arrow" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        <div class="p-step">
+          <div class="p-step-icon">
+            <svg width="14" height="14" fill="none" stroke="#00A8CC" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+              <path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/>
+            </svg>
+          </div>
+          <p class="p-step-name">DenseNet-121</p>
+        </div>
+        <svg class="p-arrow" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        <div class="p-step">
+          <div class="p-step-icon">
+            <svg width="14" height="14" fill="none" stroke="#00A8CC" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+              <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+            </svg>
+          </div>
+          <p class="p-step-name">Grad-CAM++</p>
+        </div>
+        <svg class="p-arrow" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        <div class="p-step">
+          <div class="p-step-icon">
+            <svg width="14" height="14" fill="none" stroke="#00A8CC" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+              <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+          </div>
+          <p class="p-step-name">PDF Report</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="brand-inner">
+    <div class="brand-stats">
+      <div>
+        <p class="b-stat-val">14</p>
+        <p class="b-stat-label">CheXpert classes</p>
+      </div>
+      <div>
+        <p class="b-stat-val">6</p>
+        <p class="b-stat-label">Risk levels</p>
+      </div>
+      <div>
+        <p class="b-stat-val">Gemini</p>
+        <p class="b-stat-label">AI consultation</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Auth Panel -->
+<div class="auth-panel">
+  <div class="auth-box lr-reveal">
+
+    <!-- Mobile logo -->
+    <a class="auth-logo-m" href="index.html">
+      <div class="auth-logo-m-mark">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-linecap="round">
+          <circle cx="11" cy="13" r="6" stroke-width="1.9"/>
+          <circle cx="11" cy="13" r="2" fill="#fff" stroke="none"/>
+          <path d="M15.6 8.4 L 19.6 4.4" stroke-width="2"/>
+          <path d="M17.4 11.3 L 21.4 10.2" stroke-width="1.7" opacity="0.6"/>
+          <path d="M13.7 6.6 L 14.8 2.6" stroke-width="1.7" opacity="0.6"/>
+        </svg>
+      </div>
+      <span style="font-family:'Outfit',sans-serif;font-size:0.9375rem;font-weight:700;color:var(--text-primary);letter-spacing:-0.02em">LuminaRay AI</span>
+    </a>
+
+    <h1 class="auth-heading">Welcome back</h1>
+    <p class="auth-sub">Sign in to your clinical workspace</p>
+
+    <form id="loginForm" novalidate>
+      <div class="form-field">
+        <label class="lr-label" for="username">Username</label>
+        <input class="lr-input" id="username" type="text" autocomplete="username" placeholder="your.username" required/>
+        <div class="lr-input-error" id="err-username"></div>
+      </div>
+
+      <div class="form-field">
+        <label class="lr-label" for="password">Password</label>
+        <div class="pw-wrap">
+          <input class="lr-input" id="password" type="password" autocomplete="current-password" placeholder="••••••••" required/>
+          <button type="button" class="pw-toggle" id="pw-toggle" aria-label="Toggle password visibility">
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+              <path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+            </svg>
+          </button>
+        </div>
+        <div class="lr-input-error" id="err-password"></div>
+      </div>
+
+      <button class="btn btn-primary btn-lg" type="submit" id="submitBtn" style="width:100%;margin-top:0.5rem;justify-content:center">
+        <svg id="btnSpinner" width="16" height="16" style="display:none" class="spin-fast" fill="none" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" style="opacity:0.25"/>
+          <path fill="currentColor" style="opacity:0.75" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+        </svg>
+        <span id="btnText">Sign in</span>
+      </button>
+
+      <div class="lr-input-error" id="err-global" style="text-align:center;font-size:0.8125rem;margin-top:0.75rem"></div>
+    </form>
+
+    <p class="auth-footer-text">
+      No account? <a class="auth-footer-link" href="register.html">Create one free</a>
+    </p>
+  </div>
+</div>
+
+<script src="shared.js"></script>
+<script>
+onReady(() => {
+  if (getToken()) { window.location.href = 'dashboard.html'; return; }
+
+  document.getElementById('pw-toggle').addEventListener('click', () => {
+    const inp = document.getElementById('password');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+  });
+
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    ['err-username','err-password','err-global'].forEach(id => document.getElementById(id).textContent = '');
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+    let valid = true;
+    if (!username) { document.getElementById('err-username').textContent = 'Username is required'; valid = false; }
+    if (!password) { document.getElementById('err-password').textContent = 'Password is required'; valid = false; }
+    if (!valid) { document.getElementById('loginForm').classList.add('lr-shake'); setTimeout(()=>document.getElementById('loginForm').classList.remove('lr-shake'),400); return; }
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    document.getElementById('btnSpinner').style.display = '';
+    document.getElementById('btnText').textContent = 'Signing in…';
+    try {
+      const res = await fetch(`${API}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : (data.detail?.[0]?.msg || 'Invalid credentials'));
+      localStorage.setItem('lr_token', data.token);
+      // Fetch full profile so settings page has name + email immediately
+      try {
+        const prof = await fetch(`${API}/settings`, { headers: { Authorization: `Bearer ${data.token}` } });
+        const pd   = await prof.json();
+        localStorage.setItem('lr_user', JSON.stringify({ username: pd.username || username, email: pd.email || '', name: pd.name || '' }));
+      } catch { localStorage.setItem('lr_user', JSON.stringify({ username })); }
+      window.location.href = 'dashboard.html';
+    } catch(err) {
+      document.getElementById('err-global').textContent = err.message;
+      document.getElementById('loginForm').classList.add('lr-shake');
+      setTimeout(()=>document.getElementById('loginForm').classList.remove('lr-shake'),400);
+    } finally {
+      btn.disabled = false;
+      document.getElementById('btnSpinner').style.display = 'none';
+      document.getElementById('btnText').textContent = 'Sign in';
+    }
+  });
+});
+</script>
+</body>
+</html>

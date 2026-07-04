@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>History — LuminaRay AI</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+<link rel="stylesheet" href="shared.css"/>
+<style>
+.hist-wrap {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: var(--sp-6) var(--sp-6) var(--sp-16);
+}
+@media (max-width: 640px) { .hist-wrap { padding: var(--sp-4) var(--sp-4) var(--sp-12); } }
+
+/* ── page title row ── */
+.hist-page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: var(--sp-6);
+  gap: var(--sp-4);
+  padding-bottom: var(--sp-5);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.hist-page-title {
+  font-family: 'Outfit', sans-serif;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  color: var(--text-primary);
+  line-height: 1.05;
+}
+.hist-page-sub {
+  font-size: 0.8125rem;
+  color: var(--text-tertiary);
+  margin-top: var(--sp-2);
+}
+
+/* ── toolbar ── */
+.toolbar {
+  display: flex;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+  flex-wrap: wrap;
+}
+.search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 180px;
+}
+.search-icon {
+  position: absolute;
+  left: var(--sp-3);
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--text-tertiary);
+}
+.search-wrap .lr-input { padding-left: 2.5rem; }
+
+/* ── summary chips ── */
+.stat-chips {
+  display: flex;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-5);
+}
+.stat-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0.3rem var(--sp-3);
+  border-radius: 9999px;
+  border: 1px solid rgba(255,255,255,0.65);
+  background: rgba(255,255,255,0.78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text-secondary);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.90), 0 1px 4px rgba(14,30,61,0.06);
+}
+.stat-chip-dot { width: 6px; height: 6px; border-radius: 50%; }
+
+/* ── scan list ── */
+.scan-list-wrap {
+  border: 1px solid rgba(255,255,255,0.68);
+  border-radius: var(--r-2xl);
+  overflow: hidden;
+  background: rgba(255,255,255,0.82);
+  backdrop-filter: blur(24px) saturate(1.9);
+  -webkit-backdrop-filter: blur(24px) saturate(1.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.95),
+    0 4px 24px rgba(14,30,61,0.07),
+    0 1px 6px rgba(14,30,61,0.04);
+}
+[data-theme="dark"] .scan-list-wrap {
+  background: rgba(8,13,34,0.88);
+  border-color: rgba(255,255,255,0.07);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.04), 0 8px 32px rgba(0,0,0,0.40);
+}
+
+/* Shared column template so the header labels align with the data rows */
+.scan-list-header,
+.scan-item {
+  grid-template-columns: minmax(0, 1fr) 9rem 6.5rem 4.75rem;
+}
+.scan-list-header {
+  display: grid;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-6);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+}
+.scan-list-header .col-label:nth-child(2) { text-align: left; }
+@media (max-width: 640px) { .scan-list-header { display: none; } }
+
+.col-label {
+  font-size: 0.5625rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* scan-item — rendered by JS (column template shared with header above) */
+.scan-item {
+  display: grid;
+  gap: var(--sp-4);
+  align-items: center;
+  padding: var(--sp-4) var(--sp-6);
+  border-bottom: 1px solid var(--border-subtle);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out);
+}
+.scan-item:last-child { border-bottom: none; }
+.scan-item:hover { background: rgba(0,168,204,0.03); }
+.scan-item:active { transform: scale(0.999); }
+@media (max-width: 640px) {
+  .scan-item { grid-template-columns: 1fr auto; }
+  .scan-item .col-date { display: none; }
+  .scan-item .col-actions { grid-column: 2; }
+}
+
+.finding-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.finding-sub {
+  font-size: 0.6875rem;
+  color: var(--text-tertiary);
+  margin-top: 2px;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.02em;
+}
+
+.col-badge { display: flex; align-items: center; }
+.col-date { text-align: right; }
+.col-date .date-main { font-size: 0.6875rem; font-weight: 600; color: var(--text-secondary); font-family: 'JetBrains Mono', monospace; white-space: nowrap; }
+.col-date .date-time { font-size: 0.625rem; color: var(--text-tertiary); font-family: 'JetBrains Mono', monospace; }
+
+.col-actions { display: flex; gap: var(--sp-1); align-items: center; justify-content: flex-end; }
+
+.icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--r-md);
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-tertiary);
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.icon-btn:hover { background: var(--bg-muted); color: var(--cyan); }
+.icon-btn:active { transform: scale(0.92); }
+.icon-btn.danger:hover { background: rgba(240,69,69,0.12); color: #F04545; }
+
+/* ── delete modal ── */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--bg-overlay);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-4);
+}
+.modal-box {
+  background: rgba(255,255,255,0.92);
+  backdrop-filter: blur(32px) saturate(2);
+  -webkit-backdrop-filter: blur(32px) saturate(2);
+  border: 1px solid rgba(255,255,255,0.80);
+  border-radius: var(--r-2xl);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.97),
+    0 20px 60px rgba(14,30,61,0.14),
+    0 8px 24px rgba(14,30,61,0.08);
+  animation: lr-scale-in var(--dur-slow) var(--ease-out) both;
+}
+[data-theme="dark"] .modal-box {
+  background: rgba(8,13,34,0.94);
+  border-color: rgba(255,255,255,0.09);
+}
+
+.opacity-25 { opacity: 0.25; }
+.opacity-75 { opacity: 0.75; }
+</style>
+</head>
+<body>
+
+<!-- Delete confirmation modal -->
+<div id="deleteModal" class="modal-backdrop" style="display:none">
+  <div class="modal-box" style="width:100%;max-width:22rem;padding:var(--sp-6)">
+    <div style="width:3rem;height:3rem;border-radius:var(--r-xl);background:rgba(240,69,69,0.10);border:1px solid rgba(240,69,69,0.25);display:flex;align-items:center;justify-content:center;margin:0 auto var(--sp-4)">
+      <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:#F04545">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+      </svg>
+    </div>
+    <h3 style="font-family:'Outfit',sans-serif;font-size:1.0625rem;font-weight:700;color:var(--text-primary);text-align:center;margin-bottom:var(--sp-2);letter-spacing:-0.025em">Delete Report?</h3>
+    <p style="font-size:0.875rem;color:var(--text-secondary);text-align:center;margin-bottom:var(--sp-6);line-height:1.65">This action cannot be undone. The analysis record will be permanently removed.</p>
+    <div style="display:flex;gap:var(--sp-3)">
+      <button onclick="closeDeleteModal()" class="btn btn-secondary" style="flex:1;justify-content:center">Cancel</button>
+      <button id="confirmDeleteBtn" onclick="confirmDelete()" class="btn btn-danger" style="flex:1;justify-content:center">
+        <span id="deleteText">Delete</span>
+        <svg id="deleteSpinner" width="14" height="14" fill="none" viewBox="0 0 24 24" class="lr-spin" style="display:none">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="shared.js"></script>
+<script>if (!requireAuth()) throw new Error('unauth'); initSidebar('history');</script>
+
+<div class="lr-main">
+  <header class="lr-topbar">
+    <div style="display:flex;align-items:center;gap:var(--sp-4)">
+      <button class="lr-hamburger" onclick="toggleSidebar()" aria-label="Toggle navigation">
+        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+      <div>
+        <h1 style="font-family:'Outfit',sans-serif;font-size:1rem;font-weight:700;color:var(--text-primary);letter-spacing:-0.02em">Analysis History</h1>
+        <p id="countLabel" style="font-size:0.5625rem;color:var(--text-tertiary);font-family:'JetBrains Mono',monospace;letter-spacing:0.06em;text-transform:uppercase"></p>
+      </div>
+    </div>
+    <a href="analysis.html" class="btn btn-primary btn-sm">
+      <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
+      </svg>
+      New Analysis
+    </a>
+  </header>
+
+  <main class="hist-wrap">
+
+    <!-- Page Head -->
+    <div class="hist-page-head lr-reveal lr-d1">
+      <div>
+        <h2 class="hist-page-title">Scan Records</h2>
+        <p class="hist-page-sub">All chest X-ray analyses and diagnostic reports</p>
+      </div>
+      <a href="analysis.html" class="btn btn-primary">
+        <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.25" d="M12 4v16m8-8H4"/>
+        </svg>
+        New Analysis
+      </a>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar lr-reveal lr-d2">
+      <div class="search-wrap">
+        <svg class="search-icon" width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+        <input type="text" id="searchInput" placeholder="Search findings…" class="lr-input" oninput="filterCards()"/>
+      </div>
+      <select id="riskFilter" class="lr-input" style="flex-shrink:0;width:auto;min-width:160px" onchange="filterCards()">
+        <option value="">All Risk Levels</option>
+        <option value="Routine">Routine</option>
+        <option value="Low">Low</option>
+        <option value="Moderate">Moderate</option>
+        <option value="Moderate to High">Moderate to High</option>
+        <option value="High">High</option>
+        <option value="Critical">Critical</option>
+      </select>
+    </div>
+
+    <!-- Summary chips -->
+    <div class="stat-chips lr-reveal lr-d3" id="summaryChips" style="display:none"></div>
+
+    <!-- Scan list -->
+    <div class="scan-list-wrap lr-reveal lr-d3" id="scanListWrap">
+      <div class="scan-list-header">
+        <span class="col-label">Finding</span>
+        <span class="col-label">Risk</span>
+        <span class="col-label" style="text-align:right">Date</span>
+        <span class="col-label" style="text-align:right">Actions</span>
+      </div>
+      <div style="padding:var(--sp-5) var(--sp-6);display:flex;flex-direction:column;gap:var(--sp-3)" id="skeletonRows">
+        <div class="skeleton" style="height:3rem;border-radius:var(--r-md)"></div>
+        <div class="skeleton" style="height:3rem;border-radius:var(--r-md)"></div>
+        <div class="skeleton" style="height:3rem;border-radius:var(--r-md);width:90%"></div>
+        <div class="skeleton" style="height:3rem;border-radius:var(--r-md);width:75%"></div>
+      </div>
+      <div id="scanList"></div>
+    </div>
+
+    <!-- Empty state -->
+    <div id="emptyState" class="empty-state" style="display:none">
+      <div class="empty-icon">
+        <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:var(--text-tertiary)">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+      </div>
+      <div>
+        <p id="emptyTitle" style="font-size:0.9375rem;font-weight:600;color:var(--text-primary);margin-bottom:var(--sp-2)">No analyses found</p>
+        <p id="emptyMsg" style="font-size:0.875rem;color:var(--text-secondary);margin-bottom:var(--sp-5)">Upload your first chest X-ray to start building history.</p>
+        <a id="emptyAction" href="analysis.html" class="btn btn-primary">Start First Analysis</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+let allItems = [];
+let pendingDeleteId = null;
+
+function getRiskColor(level) {
+  const map = {
+    'Routine': '--risk-routine', 'Low': '--risk-low', 'Moderate': '--risk-moderate',
+    'Moderate to High': '--risk-modhigh', 'High': '--risk-high', 'Critical': '--risk-critical',
+  };
+  const varName = map[level] || '--risk-routine';
+  return getComputedStyle(document.documentElement).getPropertyValue(varName).trim() || '#2563EB';
+}
+
+async function loadHistory() {
+  document.getElementById('skeletonRows').style.display = '';
+  document.getElementById('scanListWrap').style.display = 'none';
+  document.getElementById('emptyState').style.display   = 'none';
+  try {
+    const res = await fetch(`${API}/history`, {
+      headers: { Authorization: `Bearer ${getToken()}` },
+      signal: AbortSignal.timeout(20000),
+    });
+    if (res.status === 401) { logout(); return; }
+    if (!res.ok) { showEmpty('error', res.status); return; }
+    const data = await res.json();
+    allItems = Array.isArray(data) ? data : (data.items || []);
+    document.getElementById('skeletonRows').style.display = 'none';
+    renderSummaryChips(allItems);
+    renderList(allItems);
+    document.getElementById('countLabel').textContent =
+      `${allItems.length} report${allItems.length !== 1 ? 's' : ''}`;
+  } catch (err) {
+    const reason = err?.name === 'TimeoutError' ? 'timeout' : 'error';
+    showEmpty(reason);
+  }
+}
+
+function renderSummaryChips(items) {
+  const chips = document.getElementById('summaryChips');
+  if (!items.length) { chips.style.display = 'none'; return; }
+
+  const riskCounts = items.reduce((a, item) => {
+    const r = item.risk_level || 'Routine';
+    a[r] = (a[r] || 0) + 1;
+    return a;
+  }, {});
+
+  const high = (riskCounts['High'] || 0) + (riskCounts['Critical'] || 0);
+  const normal = riskCounts['Routine'] || 0;
+
+  let html = `<div class="stat-chip"><div class="stat-chip-dot" style="background:#4D9FFF"></div>${items.length} total</div>`;
+  if (high > 0) html += `<div class="stat-chip"><div class="stat-chip-dot" style="background:#F04545"></div>${high} high-risk</div>`;
+  if (normal > 0) html += `<div class="stat-chip"><div class="stat-chip-dot" style="background:#20D4A8"></div>${normal} routine</div>`;
+
+  chips.innerHTML = html;
+  chips.style.display = 'flex';
+}
+
+function renderList(items) {
+  const list  = document.getElementById('scanList');
+  const wrap  = document.getElementById('scanListWrap');
+  const empty = document.getElementById('emptyState');
+
+  if (!items.length) {
+    wrap.style.display = 'none';
+    empty.style.display = 'flex';
+    return;
+  }
+
+  empty.style.display = 'none';
+  wrap.style.display  = '';
+
+  list.innerHTML = items.map((item, i) => {
+    const risk     = item.risk_level || item.severity || 'Routine';
+    const finding  = escapeHtml(item.disease_en || 'No Finding');
+    const uid      = escapeHtml(item.uid || item.id || '');
+    const pipColor = getRiskColor(risk);
+    const d        = new Date(item.created_at || item.timestamp || Date.now());
+    const dateStr  = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    const timeStr  = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+
+    return `
+    <div class="scan-item lr-reveal" style="animation-delay:${i * 0.04}s"
+      onclick="viewReport('${uid}')" role="button" tabindex="0"
+      onkeydown="if(event.key==='Enter')viewReport('${uid}')">
+
+      <div style="display:flex;align-items:center;gap:var(--sp-3);min-width:0">
+        <div style="width:8px;height:8px;border-radius:9999px;background:${pipColor};flex-shrink:0;opacity:0.85"></div>
+        <div style="min-width:0">
+          <p class="finding-name">${finding}</p>
+          <p class="finding-sub">${escapeHtml(item.patient_gender || 'N/A')} · Age ${escapeHtml(String(item.patient_age || 'N/A'))}${item.disease_ar ? ' · ' + escapeHtml(item.disease_ar) : ''}</p>
+        </div>
+      </div>
+
+      <div class="col-badge">${riskBadge(risk)}</div>
+
+      <div class="col-date">
+        <p class="date-main">${dateStr}</p>
+        <p class="date-time">${timeStr}</p>
+      </div>
+
+      <div class="col-actions" onclick="event.stopPropagation()">
+        <button onclick="viewReport('${uid}')" class="icon-btn" title="View Report" aria-label="View Report">
+          <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+          </svg>
+        </button>
+        <button onclick="askDelete('${uid}')" class="icon-btn danger" title="Delete" aria-label="Delete Report">
+          <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+          </svg>
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+
+  initReveal();
+}
+
+function filterCards() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const r = document.getElementById('riskFilter').value;
+  const filtered = allItems.filter(item => {
+    const finding = (item.disease_en || '').toLowerCase();
+    const risk    = item.risk_level || item.severity || '';
+    return (!q || finding.includes(q) || risk.toLowerCase().includes(q)) && (!r || risk === r);
+  });
+  renderList(filtered);
+  if (!filtered.length && allItems.length) {
+    document.getElementById('emptyTitle').textContent = 'No matching results';
+    document.getElementById('emptyMsg').textContent = 'Try adjusting your search or filter.';
+    document.getElementById('emptyAction').style.display = 'none';
+  }
+}
+
+function showEmpty(reason, status) {
+  document.getElementById('skeletonRows').style.display = 'none';
+  document.getElementById('scanListWrap').style.display = 'none';
+  const empty = document.getElementById('emptyState');
+  empty.style.display = 'flex';
+  const act   = document.getElementById('emptyAction');
+  const title = document.getElementById('emptyTitle');
+  const msg   = document.getElementById('emptyMsg');
+  if (reason === 'error' || reason === 'timeout') {
+    title.textContent = reason === 'timeout' ? 'Request timed out' : 'Could not load history';
+    msg.textContent   = reason === 'timeout'
+      ? 'The server took too long. Check your connection and try again.'
+      : status ? `Server returned error ${status}. Try again.` : 'Check your connection and try again.';
+    act.textContent = 'Retry';
+    act.href = 'javascript:void(0)';
+    act.onclick = loadHistory;
+    act.style.display = '';
+  } else {
+    title.textContent = 'No analyses found';
+    msg.textContent   = 'Upload your first chest X-ray to start building history.';
+    act.textContent = 'Start First Analysis';
+    act.href = 'analysis.html';
+    act.onclick = null;
+    act.style.display = '';
+  }
+}
+
+function viewReport(uid) { window.location.href = `report.html?id=${uid}`; }
+
+function askDelete(uid) {
+  pendingDeleteId = uid;
+  document.getElementById('deleteModal').style.display = 'flex';
+}
+function closeDeleteModal() {
+  pendingDeleteId = null;
+  document.getElementById('deleteModal').style.display = 'none';
+}
+
+async function confirmDelete() {
+  if (!pendingDeleteId) return;
+  const btn = document.getElementById('confirmDeleteBtn');
+  document.getElementById('deleteText').style.display = 'none';
+  document.getElementById('deleteSpinner').style.display = '';
+  btn.disabled = true;
+  try {
+    const res = await fetch(`${API}/history/${pendingDeleteId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${getToken()}` }
+    });
+    if (res.ok) {
+      allItems = allItems.filter(i => (i.uid || i.id) !== pendingDeleteId);
+      renderSummaryChips(allItems);
+      renderList(allItems);
+      document.getElementById('countLabel').textContent =
+        `${allItems.length} report${allItems.length !== 1 ? 's' : ''}`;
+      showToast('Report deleted.', 'success');
+    } else if (res.status === 401) {
+      logout();
+    } else {
+      showToast('Delete failed.', 'error');
+    }
+  } catch {
+    showToast('Network error.', 'error');
+  } finally {
+    document.getElementById('deleteText').style.display = '';
+    document.getElementById('deleteSpinner').style.display = 'none';
+    btn.disabled = false;
+    closeDeleteModal();
+  }
+}
+
+document.getElementById('deleteModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('deleteModal')) closeDeleteModal();
+});
+
+loadHistory();
+</script>
+</body>
+</html>

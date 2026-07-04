@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Create Account — LuminaRay AI</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+<link rel="stylesheet" href="shared.css"/>
+<style>
+html, body { min-height: 100%; margin: 0; }
+body { display: flex; align-items: stretch; flex-wrap: wrap; }
+
+/* ══ Brand panel (left, dark) ══ */
+.brand-panel {
+  flex: 0 0 50%;
+  position: relative; overflow: hidden;
+  background: linear-gradient(150deg, #010810 0%, #03091A 50%, #050F22 100%);
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 3.5rem 3.5rem; min-height: 100vh;
+}
+@media (max-width: 880px) { .brand-panel { display: none; } }
+
+.brand-panel::before {
+  content: ''; position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(0,168,204,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,168,204,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+}
+
+.b-glow { position: absolute; border-radius: 50%; pointer-events: none; filter: blur(60px); }
+.b-glow-1 {
+  width: 520px; height: 520px;
+  background: radial-gradient(circle, rgba(0,168,204,0.10) 0%, transparent 65%);
+  top: -110px; right: -90px;
+  animation: glow-drift 28s ease-in-out infinite;
+}
+.b-glow-2 {
+  width: 380px; height: 380px;
+  background: radial-gradient(circle, rgba(60,120,255,0.07) 0%, transparent 65%);
+  bottom: -90px; left: -50px;
+  animation: glow-drift 36s ease-in-out infinite reverse;
+}
+@keyframes glow-drift {
+  0%, 100% { transform: translate(0, 0); }
+  40% { transform: translate(18px, -12px); }
+  70% { transform: translate(-10px, 14px); }
+}
+
+.brand-inner { position: relative; z-index: 1; max-width: 440px; }
+
+.b-logo {
+  display: flex; align-items: center; gap: 0.75rem;
+  text-decoration: none; margin-bottom: 2.75rem;
+}
+.b-logo-mark {
+  width: 2.125rem; height: 2.125rem; border-radius: 0.5625rem;
+  background: linear-gradient(135deg, #2D6BFF 0%, #7C4DFF 100%);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 0 1px rgba(99,76,255,0.35), 0 0 22px rgba(99,76,255,0.32);
+}
+.b-logo-text { font-family: 'Outfit', sans-serif; font-size: 1.0625rem; font-weight: 700; color: #E8F2FF; letter-spacing: -0.02em; }
+
+.b-heading {
+  font-family: 'Outfit', sans-serif;
+  font-size: clamp(1.75rem, 2.8vw, 2.375rem);
+  font-weight: 800; letter-spacing: -0.04em; line-height: 1.13;
+  color: #E8F2FF; margin-bottom: 0.75rem;
+}
+.b-heading .cy { color: #00C8F0; }
+.b-sub { font-size: 0.9375rem; color: #506B87; line-height: 1.65; max-width: 40ch; margin-bottom: 2.25rem; }
+
+/* feature list */
+.feat-list { display: flex; flex-direction: column; gap: 0.875rem; margin-bottom: 2.25rem; }
+.feat-item { display: flex; align-items: flex-start; gap: 0.875rem; }
+.feat-check {
+  width: 1.375rem; height: 1.375rem; border-radius: 50%; flex-shrink: 0; margin-top: 1px;
+  background: rgba(32,212,168,0.10); border: 1px solid rgba(32,212,168,0.25);
+  display: flex; align-items: center; justify-content: center;
+}
+.feat-text { font-size: 0.875rem; color: #7898BC; line-height: 1.5; }
+
+/* tech badge row */
+.tech-row {
+  display: flex; flex-wrap: wrap; gap: 0.4375rem;
+  padding-top: 1.75rem; border-top: 1px solid rgba(255,255,255,0.06);
+}
+.tech-badge {
+  padding: 0.2rem 0.625rem; border-radius: 9999px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.5rem; letter-spacing: 0.08em; text-transform: uppercase;
+  background: rgba(0,168,204,0.07); color: #00A8CC;
+  border: 1px solid rgba(0,168,204,0.18);
+}
+
+/* ══ Auth panel (right, light) ══ */
+.auth-panel {
+  flex: 1;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 3rem 2rem; min-height: 100vh;
+  background: var(--bg-base); overflow-y: auto;
+  position: relative;
+}
+.auth-panel::before {
+  content: ''; position: absolute;
+  width: 480px; height: 480px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(0,168,204,0.055) 0%, transparent 65%);
+  top: -100px; right: -100px; pointer-events: none;
+}
+
+.auth-box { width: 100%; max-width: 21rem; position: relative; z-index: 1; }
+
+.auth-logo-m {
+  display: none; align-items: center; gap: 0.625rem;
+  margin-bottom: 2rem; text-decoration: none;
+}
+@media (max-width: 880px) { .auth-logo-m { display: flex; } }
+.auth-logo-m-mark {
+  width: 1.875rem; height: 1.875rem; border-radius: 0.5rem;
+  background: linear-gradient(135deg, #2D6BFF 0%, #7C4DFF 100%);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 0 1px rgba(99,76,255,0.25), 0 4px 14px rgba(99,76,255,0.28);
+}
+
+.auth-heading {
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.875rem; font-weight: 800;
+  letter-spacing: -0.035em; color: var(--text-primary); margin-bottom: 0.375rem;
+}
+.auth-sub { font-size: 0.875rem; color: var(--text-tertiary); margin-bottom: 2rem; line-height: 1.5; }
+
+.form-field { margin-bottom: 1.125rem; }
+
+/* password strength */
+.pw-strength {
+  margin-top: 0.4375rem; display: flex; gap: 0.3125rem; height: 3px;
+}
+.pw-bar {
+  flex: 1; border-radius: 9999px;
+  background: var(--bg-muted); transition: background 0.3s ease;
+}
+.pw-bar.weak { background: #F04545; }
+.pw-bar.fair { background: #F5B942; }
+.pw-bar.good { background: #4D9FFF; }
+.pw-bar.strong { background: #20D4A8; }
+
+.auth-footer-text { margin-top: 1.75rem; text-align: center; font-size: 0.875rem; color: var(--text-tertiary); }
+.auth-footer-link { color: var(--cyan); font-weight: 600; text-decoration: none; transition: opacity 0.15s; }
+.auth-footer-link:hover { opacity: 0.75; }
+
+.pw-wrap { position: relative; }
+.pw-toggle {
+  position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%);
+  background: none; border: none; color: var(--text-tertiary); cursor: pointer;
+  padding: 0.25rem; border-radius: 0.25rem; transition: color 0.15s; display: flex;
+}
+.pw-toggle:hover { color: var(--text-secondary); }
+
+.terms-note {
+  font-size: 0.75rem; color: var(--text-tertiary);
+  text-align: center; line-height: 1.55; margin-top: 0.875rem;
+}
+.terms-note a { color: var(--cyan); text-decoration: none; }
+.terms-note a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<!-- Brand Panel -->
+<div class="brand-panel lr-fade">
+  <div class="b-glow b-glow-1"></div>
+  <div class="b-glow b-glow-2"></div>
+
+  <div class="brand-inner">
+    <a class="b-logo" href="index.html">
+      <div class="b-logo-mark">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-linecap="round">
+          <circle cx="11" cy="13" r="6" stroke-width="1.9"/>
+          <circle cx="11" cy="13" r="2" fill="#fff" stroke="none"/>
+          <path d="M15.6 8.4 L 19.6 4.4" stroke-width="2"/>
+          <path d="M17.4 11.3 L 21.4 10.2" stroke-width="1.7" opacity="0.6"/>
+          <path d="M13.7 6.6 L 14.8 2.6" stroke-width="1.7" opacity="0.6"/>
+        </svg>
+      </div>
+      <span class="b-logo-text">LuminaRay AI</span>
+    </a>
+
+    <h2 class="b-heading">Start your free<br/><span class="cy">clinical workspace</span></h2>
+    <p class="b-sub">Full platform access at no cost. Analyze chest X-rays with enterprise-grade AI in under a minute.</p>
+
+    <div class="feat-list">
+      <div class="feat-item">
+        <div class="feat-check">
+          <svg width="9" height="9" fill="none" stroke="#20D4A8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
+        </div>
+        <span class="feat-text">DenseNet-121 on 14 CheXpert pathologies</span>
+      </div>
+      <div class="feat-item">
+        <div class="feat-check">
+          <svg width="9" height="9" fill="none" stroke="#20D4A8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
+        </div>
+        <span class="feat-text">Grad-CAM++ visual explainability maps</span>
+      </div>
+      <div class="feat-item">
+        <div class="feat-check">
+          <svg width="9" height="9" fill="none" stroke="#20D4A8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
+        </div>
+        <span class="feat-text">Clinical PDF reports with 3-panel imaging</span>
+      </div>
+      <div class="feat-item">
+        <div class="feat-check">
+          <svg width="9" height="9" fill="none" stroke="#20D4A8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
+        </div>
+        <span class="feat-text">Gemini AI real-time clinical consultation</span>
+      </div>
+      <div class="feat-item">
+        <div class="feat-check">
+          <svg width="9" height="9" fill="none" stroke="#20D4A8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
+        </div>
+        <span class="feat-text">Full scan history and audit trail</span>
+      </div>
+    </div>
+
+    <div class="tech-row">
+      <span class="tech-badge">DenseNet-121</span>
+      <span class="tech-badge">CheXpert-14</span>
+      <span class="tech-badge">Grad-CAM++</span>
+      <span class="tech-badge">Gemini AI</span>
+      <span class="tech-badge">ReportLab</span>
+    </div>
+  </div>
+</div>
+
+<!-- Auth Panel -->
+<div class="auth-panel">
+  <div class="auth-box lr-reveal">
+
+    <a class="auth-logo-m" href="index.html">
+      <div class="auth-logo-m-mark">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-linecap="round">
+          <circle cx="11" cy="13" r="6" stroke-width="1.9"/>
+          <circle cx="11" cy="13" r="2" fill="#fff" stroke="none"/>
+          <path d="M15.6 8.4 L 19.6 4.4" stroke-width="2"/>
+          <path d="M17.4 11.3 L 21.4 10.2" stroke-width="1.7" opacity="0.6"/>
+          <path d="M13.7 6.6 L 14.8 2.6" stroke-width="1.7" opacity="0.6"/>
+        </svg>
+      </div>
+      <span style="font-family:'Outfit',sans-serif;font-size:0.9375rem;font-weight:700;color:var(--text-primary);letter-spacing:-0.02em">LuminaRay AI</span>
+    </a>
+
+    <h1 class="auth-heading">Create account</h1>
+    <p class="auth-sub">Free forever. No credit card required.</p>
+
+    <form id="registerForm" novalidate>
+      <div class="form-field">
+        <label class="lr-label" for="username">Username</label>
+        <input class="lr-input" id="username" type="text" autocomplete="username" placeholder="choose.a.username" required/>
+        <div class="lr-input-error" id="err-username"></div>
+      </div>
+
+      <div class="form-field">
+        <label class="lr-label" for="email">Email</label>
+        <input class="lr-input" id="email" type="email" autocomplete="email" placeholder="you@hospital.org" required/>
+        <div class="lr-input-error" id="err-email"></div>
+      </div>
+
+      <div class="form-field">
+        <label class="lr-label" for="password">Password</label>
+        <div class="pw-wrap">
+          <input class="lr-input" id="password" type="password" autocomplete="new-password" placeholder="min. 8 characters" required/>
+          <button type="button" class="pw-toggle" id="pw-toggle" aria-label="Toggle password visibility">
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+              <path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+            </svg>
+          </button>
+        </div>
+        <div class="pw-strength" id="pw-strength" aria-hidden="true">
+          <div class="pw-bar" id="pb1"></div>
+          <div class="pw-bar" id="pb2"></div>
+          <div class="pw-bar" id="pb3"></div>
+          <div class="pw-bar" id="pb4"></div>
+        </div>
+        <div class="lr-input-error" id="err-password"></div>
+      </div>
+
+      <button class="btn btn-primary btn-lg" type="submit" id="submitBtn" style="width:100%;margin-top:0.5rem;justify-content:center">
+        <svg id="btnSpinner" width="16" height="16" style="display:none" class="spin-fast" fill="none" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" style="opacity:0.25"/>
+          <path fill="currentColor" style="opacity:0.75" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+        </svg>
+        <span id="btnText">Create account</span>
+      </button>
+
+      <div class="lr-input-error" id="err-global" style="text-align:center;font-size:0.8125rem;margin-top:0.75rem"></div>
+    </form>
+
+    <p class="terms-note">By creating an account you agree to the Terms of Service and Privacy Policy.</p>
+
+    <p class="auth-footer-text">
+      Already have an account? <a class="auth-footer-link" href="login.html">Sign in</a>
+    </p>
+  </div>
+</div>
+
+<script src="shared.js"></script>
+<script>
+onReady(() => {
+  if (getToken()) { window.location.href = 'dashboard.html'; return; }
+
+  document.getElementById('pw-toggle').addEventListener('click', () => {
+    const inp = document.getElementById('password');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+  });
+
+  /* password strength */
+  document.getElementById('password').addEventListener('input', function() {
+    const val = this.value;
+    let score = 0;
+    if (val.length >= 8) score++;
+    if (/[A-Z]/.test(val)) score++;
+    if (/[0-9]/.test(val)) score++;
+    if (/[^A-Za-z0-9]/.test(val)) score++;
+    const cls = ['','weak','fair','good','strong'][score] || '';
+    for (let i = 1; i <= 4; i++) {
+      const b = document.getElementById('pb'+i);
+      b.className = 'pw-bar' + (i <= score ? ' '+cls : '');
+    }
+  });
+
+  document.getElementById('registerForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    ['err-username','err-email','err-password','err-global'].forEach(id => document.getElementById(id).textContent = '');
+    const username = document.getElementById('username').value.trim();
+    const email    = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    let valid = true;
+    if (!username || username.length < 3) { document.getElementById('err-username').textContent = 'Username must be at least 3 characters'; valid = false; }
+    if (!email || !email.includes('@'))   { document.getElementById('err-email').textContent = 'Valid email required'; valid = false; }
+    if (!password || password.length < 8) { document.getElementById('err-password').textContent = 'Password must be at least 8 characters'; valid = false; }
+    if (!valid) { document.getElementById('registerForm').classList.add('lr-shake'); setTimeout(()=>document.getElementById('registerForm').classList.remove('lr-shake'),400); return; }
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    document.getElementById('btnSpinner').style.display = '';
+    document.getElementById('btnText').textContent = 'Creating account…';
+    try {
+      const res = await fetch(`${API}/auth/register`, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ username, email, password })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Registration failed');
+      localStorage.setItem('lr_token', data.token);
+      localStorage.setItem('lr_user', JSON.stringify({ username, email, name: '' }));
+      window.location.href = 'dashboard.html';
+    } catch(err) {
+      document.getElementById('err-global').textContent = err.message;
+      document.getElementById('registerForm').classList.add('lr-shake');
+      setTimeout(()=>document.getElementById('registerForm').classList.remove('lr-shake'),400);
+    } finally {
+      btn.disabled = false;
+      document.getElementById('btnSpinner').style.display = 'none';
+      document.getElementById('btnText').textContent = 'Create account';
+    }
+  });
+});
+</script>
+</body>
+</html>

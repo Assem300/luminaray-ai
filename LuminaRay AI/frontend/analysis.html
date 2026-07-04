@@ -1,0 +1,2831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>New Analysis — LuminaRay AI</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+<link rel="stylesheet" href="shared.css"/>
+<style>
+/* ── Tailwind shim (utilities referenced in JS-generated HTML) ── */
+.hidden{display:none!important}
+.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}
+.flex-1{flex:1}.flex-shrink-0{flex-shrink:0}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}
+.items-center{align-items:center}.items-start{align-items:flex-start}
+.justify-between{justify-content:space-between}.justify-center{justify-content:center}.justify-end{justify-content:flex-end}
+.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-3{gap:0.75rem}.gap-4{gap:1rem}
+.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.p-3{padding:0.75rem}
+.px-2{padding-inline:0.5rem}.px-3{padding-inline:0.75rem}
+.pb-2{padding-bottom:0.5rem}.pb-4{padding-bottom:1rem}
+.py-3{padding-top:0.75rem;padding-bottom:0.75rem}
+.mb-1{margin-bottom:0.25rem}.mb-3{margin-bottom:0.75rem}.mb-4{margin-bottom:1rem}
+.mt-2{margin-top:0.5rem}.mt-3{margin-top:0.75rem}
+.mx-auto{margin-inline:auto}
+.text-center{text-align:center}
+.text-xl{font-size:1.25rem}.text-lg{font-size:1.125rem}.text-xs{font-size:0.75rem}
+.text-sm{font-size:0.875rem}
+.font-bold{font-weight:700}.font-semibold{font-weight:600}.leading-relaxed{line-height:1.625}
+.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.overflow-x-auto{overflow-x:auto}
+.relative{position:relative}.absolute{position:absolute}
+.rounded-full{border-radius:9999px}.rounded-xl{border-radius:var(--r-xl)}
+.border-b{border-bottom:1px solid var(--border-subtle)}.border-t{border-top:1px solid var(--border-subtle)}
+.w-full{width:100%}.h-full{height:100%}.w-2{width:0.5rem}.h-2{height:0.5rem}
+.w-6{width:1.5rem}.h-6{height:1.5rem}.w-12{width:3rem}.h-12{height:3rem}
+.max-h-52{max-height:13rem}.max-w-5xl{max-width:64rem}
+.object-contain{object-fit:contain}
+.opacity-25{opacity:0.25}.opacity-75{opacity:0.75}
+.text-white{color:#fff}
+.space-y-3>*+*{margin-top:0.75rem}.space-y-4>*+*{margin-top:1rem}.space-y-5>*+*{margin-top:1.25rem}
+.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}
+@media(min-width:1024px){.lg\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:640px){.sm\:flex-row{flex-direction:row}.sm\:items-center{align-items:center}}
+
+/* ── WORKSTATION SHELL ── */
+.ws-outer {
+  padding: var(--sp-5) var(--sp-6) var(--sp-16);
+  max-width: 86rem;
+  margin: 0 auto;
+}
+/* Offset scrollIntoView so sticky topbar doesn't cover results */
+#resultsSection { scroll-margin-top: 4rem; }
+
+/* ════════════════════════════════════════════════════════════════
+   SCAN CHAMBER — immersive AI diagnostic upload portal
+   ════════════════════════════════════════════════════════════════ */
+.scan-stage {
+  position: relative;
+  border-radius: var(--r-2xl);
+  overflow: hidden;
+  margin-bottom: var(--sp-5);
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(0,168,204,0.10) 0%, transparent 60%),
+    linear-gradient(180deg, rgba(255,255,255,0.90) 0%, rgba(244,249,253,0.82) 100%);
+  backdrop-filter: blur(30px) saturate(1.8);
+  -webkit-backdrop-filter: blur(30px) saturate(1.8);
+  border: 1px solid rgba(255,255,255,0.75);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.95),
+    inset 0 0 80px rgba(0,168,204,0.04),
+    0 20px 70px rgba(14,30,61,0.10),
+    0 4px 16px rgba(14,30,61,0.06);
+}
+[data-theme="dark"] .scan-stage {
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(0,207,255,0.10) 0%, transparent 60%),
+    linear-gradient(180deg, rgba(10,16,38,0.92) 0%, rgba(6,10,22,0.90) 100%);
+  border-color: rgba(255,255,255,0.07);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.05),
+    inset 0 0 80px rgba(0,207,255,0.05),
+    0 20px 70px rgba(0,0,0,0.45);
+}
+
+/* Atmospheric background layers */
+.scan-atmos { position:absolute; inset:0; pointer-events:none; z-index:0; overflow:hidden; }
+.scan-grid {
+  position:absolute; inset:-2px;
+  background-image:
+    linear-gradient(rgba(0,168,204,0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,168,204,0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 72% at 38% 45%, #000 0%, transparent 78%);
+  mask-image: radial-gradient(ellipse 70% 72% at 38% 45%, #000 0%, transparent 78%);
+  opacity: 0.7;
+}
+.scan-orb { position:absolute; border-radius:50%; filter:blur(60px); opacity:0.55; animation:lr-orb-drift 20s ease-in-out infinite; }
+.scan-orb-1 { width:340px; height:340px; top:-120px; left:-70px; background:radial-gradient(circle, rgba(0,168,204,0.20), transparent 70%); }
+.scan-orb-2 { width:300px; height:300px; bottom:-130px; right:-50px; background:radial-gradient(circle, rgba(77,159,255,0.16), transparent 70%); animation-delay:-7s; }
+.scan-silhouette { position:absolute; top:50%; left:38%; transform:translate(-50%,-50%); width:min(460px,46%); opacity:0.05; color:var(--cyan); }
+.scan-particle { position:absolute; width:4px; height:4px; border-radius:50%; background:var(--cyan); box-shadow:0 0 8px var(--cyan-glow); opacity:0.5; animation:scan-particle-float 7s ease-in-out infinite; }
+
+/* Stage inner layout */
+.scan-stage-inner {
+  position:relative; z-index:1;
+  display:grid; grid-template-columns: 1fr 17rem;
+  gap: var(--sp-8); align-items:center;
+  padding: clamp(var(--sp-8), 5vw, var(--sp-12)) clamp(var(--sp-5), 4vw, var(--sp-10));
+  min-height: 30rem;
+}
+
+/* Portal zone (center-left) */
+.scan-portal-zone { display:flex; flex-direction:column; align-items:center; text-align:center; gap:var(--sp-6); }
+
+/* The circular scan portal = #dropZone */
+.scan-portal {
+  position:relative;
+  width: clamp(15rem, 26vw, 19rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  --px: 0px; --py: 0px;
+}
+
+/* concentric rings */
+.portal-ring, .portal-ring-2, .portal-ring-3 { position:absolute; border-radius:50%; }
+.portal-ring  { inset:0;   border:1px solid rgba(0,168,204,0.18); transform:translate(calc(var(--px)*0.3), calc(var(--py)*0.3)); transition:transform 0.6s var(--ease-out), border-color 0.4s var(--ease-out); }
+.portal-ring-2 { inset:8%;  border:1px solid rgba(0,168,204,0.14); animation:portal-ring-pulse 3.5s var(--ease-inout) infinite; transition:border-color 0.4s var(--ease-out); }
+.portal-ring-3 { inset:18%; border:1px solid rgba(0,168,204,0.10); animation:portal-ring-pulse 3.5s var(--ease-inout) infinite 0.5s; transition:border-color 0.4s var(--ease-out); }
+.portal-ring-dashed {
+  position:absolute; inset:-5%; border-radius:50%;
+  border:1.5px dashed rgba(0,168,204,0.25);
+  transform:translate(calc(var(--px)*0.5), calc(var(--py)*0.5));
+  animation:lr-spin 40s linear infinite;
+  transition:border-color 0.4s var(--ease-out);
+}
+
+/* radar sweep */
+.portal-sweep { position:absolute; inset:8%; border-radius:50%; overflow:hidden; -webkit-mask:radial-gradient(circle, transparent 53%, #000 54%); mask:radial-gradient(circle, transparent 53%, #000 54%); }
+.portal-sweep::before { content:''; position:absolute; inset:0; background:conic-gradient(from 0deg, transparent 0deg, rgba(0,168,204,0.32) 40deg, transparent 72deg); animation:lr-spin 3.4s linear infinite; }
+
+/* glow halo */
+.portal-glow {
+  position:absolute; inset:14%; border-radius:50%;
+  background:radial-gradient(circle, rgba(0,168,204,0.14) 0%, transparent 70%);
+  transform:translate(calc(var(--px)*0.8), calc(var(--py)*0.8));
+  animation:lr-glow-pulse 3s ease-in-out infinite;
+  transition:transform 0.5s var(--ease-out), opacity 0.4s var(--ease-out);
+}
+
+/* inner core disc */
+.portal-core {
+  position:relative; z-index:2;
+  width:62%; aspect-ratio:1; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  background:radial-gradient(circle at 50% 35%, rgba(255,255,255,0.95), rgba(240,248,252,0.85));
+  border:1px solid rgba(255,255,255,0.9);
+  box-shadow:inset 0 2px 8px rgba(255,255,255,0.9), inset 0 -4px 16px rgba(0,168,204,0.06), 0 8px 28px rgba(14,30,61,0.12);
+  overflow:hidden;
+  transition:transform 0.4s var(--ease-spring), box-shadow 0.4s var(--ease-out);
+}
+[data-theme="dark"] .portal-core {
+  background:radial-gradient(circle at 50% 35%, rgba(16,24,48,0.95), rgba(8,13,34,0.9));
+  border-color:rgba(255,255,255,0.08);
+}
+
+/* hover depth */
+.scan-portal:hover .portal-core { transform:scale(1.03); box-shadow:inset 0 2px 8px rgba(255,255,255,0.9), inset 0 -4px 20px rgba(0,168,204,0.10), 0 14px 40px rgba(0,168,204,0.18); }
+.scan-portal:hover .portal-ring, .scan-portal:hover .portal-ring-2, .scan-portal:hover .portal-ring-3, .scan-portal:hover .portal-ring-dashed { border-color:rgba(0,168,204,0.40); }
+.scan-portal:active .portal-core { transform:scale(0.99); }
+
+/* drag-over state (JS toggles .drag-over on #dropZone) */
+.scan-portal.drag-over .portal-core { box-shadow:inset 0 2px 8px rgba(255,255,255,0.9), inset 0 0 30px rgba(0,168,204,0.18), 0 0 0 4px rgba(0,168,204,0.20), 0 16px 44px rgba(0,168,204,0.28); transform:scale(1.05); }
+.scan-portal.drag-over .portal-ring, .scan-portal.drag-over .portal-ring-2, .scan-portal.drag-over .portal-ring-3, .scan-portal.drag-over .portal-ring-dashed { border-color:var(--cyan); }
+
+/* default content inside core */
+.portal-glyph {
+  width:3.25rem; height:3.25rem; border-radius:var(--r-xl);
+  display:flex; align-items:center; justify-content:center;
+  margin:0 auto var(--sp-3);
+  background:var(--cyan-dim); border:1px solid var(--border-accent); color:var(--cyan);
+  animation:lr-float 4.5s ease-in-out infinite;
+}
+#dropDefault { padding:var(--sp-4); }
+#dropDefault p { white-space:normal; }
+
+/* loaded preview fills the core (JS unhides #dropPreview) */
+#dropPreview { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
+.scan-portal #previewImg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:50%; animation:portal-reveal 0.7s var(--ease-out) both; }
+#dropPreview #previewName, #dropPreview p:last-of-type { display:none; }
+
+/* "scan loaded" state via :has() — rings lock cyan, glow intensifies */
+.scan-portal:has(#dropPreview:not(.hidden)) .portal-ring,
+.scan-portal:has(#dropPreview:not(.hidden)) .portal-ring-2,
+.scan-portal:has(#dropPreview:not(.hidden)) .portal-ring-3,
+.scan-portal:has(#dropPreview:not(.hidden)) .portal-ring-dashed { border-color:rgba(0,168,204,0.55); }
+.scan-portal:has(#dropPreview:not(.hidden)) .portal-glow { opacity:0.95; }
+.scan-portal:has(#dropPreview:not(.hidden)) .portal-loaded-badge { display:inline-flex; animation:lr-fade 0.5s var(--ease-out) both; }
+
+/* loaded badge */
+.portal-loaded-badge {
+  position:absolute; bottom:5%; left:50%; transform:translateX(-50%);
+  z-index:4; display:none; align-items:center; gap:0.375rem;
+  padding:0.25rem 0.7rem; border-radius:9999px;
+  background:rgba(8,13,34,0.80); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+  border:1px solid rgba(0,207,255,0.40);
+  font-family:'JetBrains Mono',monospace; font-size:0.5rem; letter-spacing:0.10em;
+  text-transform:uppercase; color:#00CFFF; white-space:nowrap;
+}
+
+/* portal caption */
+.scan-caption-title { font-family:'Outfit',sans-serif; font-size:clamp(1.375rem,2.6vw,1.875rem); font-weight:800; letter-spacing:-0.04em; line-height:1.1; color:var(--text-primary); }
+.scan-caption-sub { font-size:0.875rem; color:var(--text-tertiary); margin-top:var(--sp-2); max-width:40ch; }
+.scan-chips { display:flex; flex-wrap:wrap; gap:var(--sp-2); justify-content:center; margin-top:var(--sp-1); }
+.scan-chip {
+  display:inline-flex; align-items:center; gap:0.375rem;
+  padding:0.3rem 0.7rem; border-radius:9999px;
+  background:rgba(255,255,255,0.7); border:1px solid rgba(255,255,255,0.7); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  font-family:'JetBrains Mono',monospace; font-size:0.5625rem; letter-spacing:0.05em; text-transform:uppercase; color:var(--text-tertiary);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.9), 0 1px 4px rgba(14,30,61,0.05);
+}
+[data-theme="dark"] .scan-chip { background:rgba(12,18,37,0.7); border-color:rgba(255,255,255,0.07); }
+
+/* ── HUD rail (right) ── */
+.scan-hud { display:flex; flex-direction:column; gap:var(--sp-3); }
+.hud-panel {
+  background:rgba(255,255,255,0.55);
+  backdrop-filter:blur(16px) saturate(1.6); -webkit-backdrop-filter:blur(16px) saturate(1.6);
+  border:1px solid rgba(255,255,255,0.6); border-radius:var(--r-xl); padding:var(--sp-4);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.85), 0 2px 12px rgba(14,30,61,0.05);
+}
+[data-theme="dark"] .hud-panel { background:rgba(10,16,38,0.55); border-color:rgba(255,255,255,0.06); }
+.hud-label { font-size:0.5rem; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:var(--text-muted); font-family:'JetBrains Mono',monospace; margin-bottom:var(--sp-3); }
+.hud-row { display:flex; align-items:flex-start; gap:var(--sp-2); padding:var(--sp-2) 0; border-bottom:1px solid var(--border-subtle); }
+.hud-row:last-child { border-bottom:none; padding-bottom:0; }
+.hud-row:first-of-type { padding-top:0; }
+.hud-dot { width:1.5rem; height:1.5rem; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:1px; background:var(--cyan-dim); border:1px solid var(--border-accent); }
+.hud-cond-grid { display:grid; grid-template-columns:1fr 1fr; gap:0.3rem 0.5rem; }
+.hud-cond { display:flex; align-items:center; gap:0.35rem; font-size:0.5625rem; color:var(--text-tertiary); font-family:'JetBrains Mono',monospace; }
+.hud-cond i { width:3px; height:3px; border-radius:50%; background:var(--cyan); flex-shrink:0; display:block; }
+
+/* ── Intake console (below stage) ── */
+.intake-console {
+  display:grid; grid-template-columns:1fr 1fr 1fr auto; gap:var(--sp-4); align-items:end;
+  padding:var(--sp-5) var(--sp-6); border-radius:var(--r-2xl);
+  background:rgba(255,255,255,0.82); backdrop-filter:blur(24px) saturate(1.9); -webkit-backdrop-filter:blur(24px) saturate(1.9);
+  border:1px solid rgba(255,255,255,0.72);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.95), 0 4px 24px rgba(14,30,61,0.07);
+}
+[data-theme="dark"] .intake-console { background:rgba(8,13,34,0.88); border-color:rgba(255,255,255,0.07); }
+.intake-field { display:flex; flex-direction:column; gap:var(--sp-2); min-width:0; }
+.intake-launch { display:flex; flex-direction:column; gap:var(--sp-2); align-items:stretch; }
+
+/* launch button — premium "begin scan" control */
+.launch-btn {
+  position:relative; overflow:hidden;
+  display:inline-flex; align-items:center; justify-content:center; gap:var(--sp-2);
+  padding:0.7rem var(--sp-6); border-radius:var(--r-lg);
+  font-family:'Outfit',sans-serif; font-size:0.9375rem; font-weight:700; letter-spacing:-0.01em;
+  color:#fff; border:none; cursor:pointer; white-space:nowrap;
+  background:linear-gradient(135deg, var(--cyan) 0%, #0088AA 100%);
+  box-shadow:0 4px 24px rgba(0,168,204,0.32), inset 0 1px 0 rgba(255,255,255,0.25);
+  transition:transform 0.18s var(--ease-spring), box-shadow 0.2s var(--ease-out), filter 0.2s var(--ease-out), opacity 0.2s var(--ease-out);
+}
+.launch-btn:hover:not(:disabled) { transform:translateY(-2px); filter:brightness(1.06); box-shadow:0 8px 32px rgba(0,168,204,0.42), inset 0 1px 0 rgba(255,255,255,0.3); }
+.launch-btn:active:not(:disabled) { transform:scale(0.98); }
+.launch-btn:disabled { opacity:0.4; cursor:not-allowed; filter:grayscale(0.35); }
+.launch-btn::after { content:''; position:absolute; inset:0; background:linear-gradient(100deg, transparent 20%, rgba(255,255,255,0.30) 50%, transparent 80%); transform:translateX(-130%) skewX(-20deg); }
+.launch-btn:not(:disabled):hover::after { animation:lr-btn-shimmer 0.6s var(--ease-out) forwards; }
+.launch-btn:not(:disabled) { animation:launch-ready 2.6s var(--ease-inout) infinite; }
+
+/* Scan-chamber keyframes */
+@keyframes portal-ring-pulse { 0%,100% { transform:scale(1); opacity:0.85; } 50% { transform:scale(1.035); opacity:1; } }
+@keyframes portal-reveal { from { opacity:0; transform:scale(1.12); filter:blur(8px); } to { opacity:1; transform:scale(1); filter:blur(0); } }
+@keyframes scan-particle-float { 0%,100% { transform:translateY(0); opacity:0.2; } 50% { transform:translateY(-18px); opacity:0.7; } }
+@keyframes launch-ready { 0%,100% { box-shadow:0 4px 24px rgba(0,168,204,0.32), inset 0 1px 0 rgba(255,255,255,0.25); } 50% { box-shadow:0 4px 30px rgba(0,168,204,0.50), inset 0 1px 0 rgba(255,255,255,0.25); } }
+
+/* ── Pipeline ── */
+.ws-pipeline-frame {
+  background: rgba(255,255,255,0.85);
+  backdrop-filter: blur(24px) saturate(1.9);
+  -webkit-backdrop-filter: blur(24px) saturate(1.9);
+  border: 1px solid rgba(255,255,255,0.72);
+  border-radius: var(--r-2xl);
+  overflow: hidden;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.95),
+    0 4px 32px rgba(14,30,61,0.07);
+  margin-bottom: var(--sp-5);
+}
+[data-theme="dark"] .ws-pipeline-frame {
+  background: rgba(8,13,34,0.88);
+  border-color: rgba(255,255,255,0.07);
+}
+.ws-pipeline-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-4) var(--sp-5);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.ws-pipeline-body { padding: var(--sp-5); }
+
+/* ── PACS IMAGING HERO ── */
+.pacs-hero {
+  margin-bottom: 0;  /* spacing handled by parent space-y-4 */
+  border-radius: var(--r-2xl);
+  overflow: hidden;
+  position: relative;
+  box-shadow:
+    0 8px 48px rgba(14,30,61,0.12),
+    0 2px 8px rgba(14,30,61,0.08),
+    0 0 0 1px rgba(14,30,61,0.08);
+}
+.pacs-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-2xl);
+  box-shadow: inset 0 0 60px rgba(0,168,204,0.05);
+  pointer-events: none;
+  z-index: 3;
+}
+.pacs-canvas {
+  position: relative;
+  background: #080B12;
+  min-height: 430px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.pacs-canvas::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 40% at 50% 50%, rgba(0,168,204,0.03) 0%, transparent 70%),
+    radial-gradient(ellipse 100% 100% at 0% 0%, rgba(0,168,204,0.02) 0%, transparent 50%),
+    radial-gradient(ellipse 100% 100% at 100% 100%, rgba(0,168,204,0.02) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* PACS corner markers — DICOM workstation style */
+.pacs-corner {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  z-index: 5;
+  pointer-events: none;
+}
+.pacs-corner::before, .pacs-corner::after {
+  content: '';
+  position: absolute;
+  background: rgba(0,207,255,0.55);
+  border-radius: 1px;
+}
+.pacs-corner::before { width: 100%; height: 1.5px; top: 0; left: 0; }
+.pacs-corner::after  { width: 1.5px; height: 100%; top: 0; left: 0; }
+.pacs-corner-tl { top: 14px; left: 14px; }
+.pacs-corner-tr { top: 14px; right: 14px; transform: scaleX(-1); }
+.pacs-corner-bl { bottom: 58px; left: 14px; transform: scaleY(-1); }
+.pacs-corner-br { bottom: 58px; right: 14px; transform: scale(-1); }
+
+/* Scan line sweep animation overlay */
+.pacs-scan-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(0,207,255,0.35) 40%, rgba(0,207,255,0.60) 50%, rgba(0,207,255,0.35) 60%, transparent 100%);
+  pointer-events: none;
+  z-index: 4;
+  animation: lr-scanner-sweep 4s var(--ease-inout) infinite;
+  top: 0;
+}
+
+/* ── "No Finding" success state — soft green confirmation; radiograph stays fully clear ── */
+.pacs-canvas.is-normal { background: #07120D; }
+.pacs-canvas.is-normal::after {
+  background:
+    radial-gradient(ellipse 120% 90% at 50% 50%, rgba(16,185,129,0.10) 0%, transparent 62%),
+    radial-gradient(ellipse 100% 80% at 50% 100%, rgba(16,185,129,0.08) 0%, transparent 55%);
+  box-shadow: inset 0 0 0 1.5px rgba(16,185,129,0.45), inset 0 0 64px rgba(16,185,129,0.13);
+}
+.pacs-canvas.is-normal .pacs-corner::before,
+.pacs-canvas.is-normal .pacs-corner::after { background: rgba(45,212,150,0.72); }
+.pacs-canvas.is-normal .pacs-scan-line { display: none; }
+/* Soft green vignette: transparent center (55%) preserves all anatomical detail */
+.pacs-normal-veil {
+  position: absolute; inset: 0; z-index: 3; pointer-events: none; display: none;
+  background: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 55%, rgba(16,185,129,0.18) 100%);
+  mix-blend-mode: screen;
+}
+.pacs-canvas.is-normal .pacs-normal-veil { display: block; }
+/* Floating confirmation chip on the image */
+.pacs-normal-chip {
+  position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+  z-index: 6; display: none; align-items: center; gap: 6px;
+  padding: 5px 12px; border-radius: 999px;
+  background: rgba(16,185,129,0.16); border: 1px solid rgba(45,212,150,0.55);
+  color: #6EE7B7; font-family: 'JetBrains Mono', monospace; font-size: 0.5625rem;
+  letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.pacs-canvas.is-normal .pacs-normal-chip { display: inline-flex; }
+
+/* Main X-ray image — z:2 keeps it above ambient ::after overlay */
+#mainImg {
+  width: 100%;
+  max-height: 560px;
+  min-height: 420px;
+  object-fit: contain;
+  position: relative;
+  z-index: 2;
+  transition: opacity 0.25s var(--ease-out);
+  display: block;
+}
+/* Hide broken-image icon when src is empty */
+#mainImg:not([src]), #mainImg[src=""] { opacity: 0; }
+
+/* Floating glass toolbar at bottom of PACS canvas */
+.pacs-toolbar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  background: rgba(10,13,20,0.80);
+  backdrop-filter: blur(20px) saturate(1.6);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+
+.pacs-toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-width: 0;
+  flex: 1;
+}
+
+.pacs-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+}
+
+/* Image tabs inside toolbar */
+.img-tab {
+  padding: 0.3125rem 0.75rem;
+  border-radius: var(--r-md);
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  color: rgba(255,255,255,0.50);
+  background: none;
+  border: 1px solid transparent;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  letter-spacing: -0.01em;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+.img-tab:hover { color: rgba(255,255,255,0.85); background: rgba(255,255,255,0.08); }
+.img-tab.active {
+  background: rgba(0,207,255,0.15);
+  color: #00CFFF;
+  border-color: rgba(0,207,255,0.30);
+}
+.img-tab:active { transform: scale(0.97); }
+
+/* Gradcam selector in toolbar */
+.pacs-gcam-label {
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.40);
+  font-family: 'JetBrains Mono', monospace;
+  flex-shrink: 0;
+}
+.pacs-info-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+/* When gradcam selector is visible (not hidden), hide the info chip */
+#gradcamSelector:not(.hidden) ~ .pacs-info-chip { display: none; }
+
+/* ── RESULTS LOWER: report + risk ── */
+.ws-lower-split {
+  display: grid;
+  grid-template-columns: 1fr 22rem;
+  gap: var(--sp-5);
+  align-items: start;
+}
+.ws-report-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+.ws-risk-col {
+  position: sticky;
+  top: 5rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+/* ── RESULTS CARD (generic glass surface) ── */
+.results-card {
+  background: rgba(255,255,255,0.85);
+  backdrop-filter: blur(24px) saturate(1.9);
+  -webkit-backdrop-filter: blur(24px) saturate(1.9);
+  border: 1px solid rgba(255,255,255,0.70);
+  border-radius: var(--r-2xl);
+  overflow: hidden;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.95),
+    0 4px 24px rgba(14,30,61,0.07),
+    0 1px 6px rgba(14,30,61,0.04);
+}
+[data-theme="dark"] .results-card {
+  background: rgba(8,13,34,0.88);
+  border-color: rgba(255,255,255,0.07);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.04), 0 8px 32px rgba(0,0,0,0.40);
+}
+
+/* ── FINDING BANNER ── */
+.diag-banner-inner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-5);
+  padding: var(--sp-5) var(--sp-6);
+  justify-content: space-between;
+  flex-wrap: wrap;
+  position: relative;
+  z-index: 1;
+}
+.diag-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+}
+/* Badge size bump in banner context */
+#diagBanner .badge {
+  font-size: 0.75rem;
+  padding: 0.3rem 0.7rem;
+  letter-spacing: 0.05em;
+}
+
+/* ── RISK SIGNAL CARD ── */
+.risk-signal-card {
+  background: rgba(255,255,255,0.85);
+  backdrop-filter: blur(24px) saturate(1.9);
+  -webkit-backdrop-filter: blur(24px) saturate(1.9);
+  border: 1px solid rgba(255,255,255,0.70);
+  border-radius: var(--r-2xl);
+  overflow: hidden;
+  padding: var(--sp-5);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.95),
+    0 4px 24px rgba(14,30,61,0.07);
+}
+[data-theme="dark"] .risk-signal-card {
+  background: rgba(8,13,34,0.88);
+  border-color: rgba(255,255,255,0.07);
+}
+
+/* ── @property: animatable gauge glow ── */
+@property --gauge-opacity {
+  syntax: '<number>';
+  initial-value: 0.55;
+  inherits: false;
+}
+
+/* ── GAUGE: SVG arc system ── */
+.gauge-container {
+  position: relative;
+  width: 240px;
+  height: 124px;
+  margin: 0 auto var(--sp-3);
+  overflow: hidden;
+}
+.gauge-arcs-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* Gauge entrance animation — arcs draw in on results reveal */
+#resultsSection:not(.hidden) .gauge-arcs-svg path:not([stroke="var(--border-default)"]):not([fill]) {
+  animation: lr-fade 0.8s var(--ease-out) both;
+}
+.gauge-needle {
+  position: absolute;
+  bottom: 10px;          /* aligned with gauge-dot center */
+  left: 120px;
+  width: 2px;
+  height: 86px;
+  background: linear-gradient(to top, var(--text-primary) 0%, rgba(0,168,204,0.20) 85%, transparent 100%);
+  border-radius: 2px 2px 0 0;
+  transform-origin: bottom center;
+  transform: translateX(-50%) rotate(-90deg);
+  transition: transform 1.6s var(--ease-spring);
+  z-index: 4;
+  filter: drop-shadow(0 0 3px rgba(0,168,204,0.30));
+}
+/* Glowing tip at the point of the needle */
+.gauge-needle::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow:
+    0 0 0 2px rgba(0,168,204,0.18),
+    0 0 10px var(--cyan-glow),
+    0 0 18px rgba(0,168,204,0.15);
+}
+[data-theme="dark"] .gauge-needle {
+  background: linear-gradient(to top, #ECF3FF 0%, rgba(0,207,255,0.25) 85%, transparent 100%);
+  filter: drop-shadow(0 0 4px rgba(0,207,255,0.40));
+}
+[data-theme="dark"] .gauge-needle::before {
+  background: #00CFFF;
+  box-shadow: 0 0 0 2px rgba(0,207,255,0.20), 0 0 12px rgba(0,207,255,0.50);
+}
+.gauge-dot {
+  position: absolute;
+  bottom: 3px;           /* inside container — keeps ring visible */
+  left: 113px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--bg-base);
+  border: 2.5px solid var(--cyan);
+  box-shadow: 0 0 10px var(--cyan-glow), 0 0 3px var(--cyan);
+  z-index: 5;
+}
+/* Pulsing ring at pivot — must stay inside overflow:hidden container */
+.gauge-dot::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1.5px solid var(--cyan);
+  opacity: 0;
+  animation: lr-signal-ring 2.6s var(--ease-out) infinite;
+}
+.gauge-risk-labels {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 var(--sp-3);
+  margin-top: var(--sp-2);
+}
+
+/* ── DROP ZONE ── */
+.drop-zone {
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--r-xl);
+  background: var(--bg-elevated);
+  cursor: pointer;
+  transition:
+    border-color 0.22s var(--ease-out),
+    background 0.22s var(--ease-out),
+    box-shadow 0.22s var(--ease-out),
+    transform 0.18s var(--ease-out);
+  position: relative;
+  overflow: hidden;
+}
+.drop-zone:hover {
+  border-color: var(--cyan);
+  background: rgba(0,168,204,0.04);
+  box-shadow: 0 0 0 4px rgba(0,168,204,0.06), var(--shadow-sm);
+  transform: translateY(-1px);
+}
+.drop-zone.drag-over {
+  border-color: var(--cyan);
+  border-style: solid;
+  background: rgba(0,168,204,0.06);
+  box-shadow: 0 0 0 6px rgba(0,168,204,0.10), var(--shadow-cyan);
+  transform: scale(1.005);
+}
+/* Sweep line on hover */
+.drop-zone::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent 0%, var(--cyan) 50%, transparent 100%);
+  opacity: 0;
+  top: 0;
+  transition: opacity 0.2s;
+}
+.drop-zone:hover::before { opacity: 0.7; animation: drop-scan 2s linear infinite; }
+.drop-zone.drag-over::before { opacity: 1; animation: drop-scan 1.2s linear infinite; }
+@keyframes drop-scan { from { top: 0%; } to { top: 100%; } }
+/* Corner accent marks on hover */
+.drop-zone::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 14px;
+  height: 14px;
+  border-top: 1.5px solid var(--cyan);
+  border-left: 1.5px solid var(--cyan);
+  opacity: 0;
+  transition: opacity 0.2s var(--ease-out);
+  border-radius: 1px;
+}
+.drop-zone:hover::after { opacity: 0.60; }
+.drop-zone.drag-over::after { opacity: 1; }
+
+/* ── PIPELINE steps ── */
+.step { transition: opacity var(--dur-default) var(--ease-out); }
+.step-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background var(--dur-default) var(--ease-out), border-color var(--dur-default) var(--ease-out);
+}
+.step-pending .step-icon { background: var(--bg-elevated); border: 2px solid var(--border-default); }
+.step-active .step-icon { background: rgba(0,168,204,0.08); border: 2px solid var(--cyan); }
+.step-done .step-icon { background: var(--success-dim); border: 2px solid var(--success); }
+.progress-bar { height: 2px; border-radius: 9999px; background: var(--border-subtle); overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 9999px; background: linear-gradient(90deg, var(--cyan), var(--blue)); transition: width 0.25s var(--ease-out); }
+
+/* ── REPORT sections ── */
+.report-section {
+  animation: lr-reveal 0.45s var(--ease-out) both;
+  /* No static opacity:0 — fill-mode handles it; element is visible if animation skips */
+}
+/* diagIcon — JS sets background via cfg.bg (very light tint in light mode) */
+/* Override stroke so icon is always visible */
+#diagIcon { background: var(--cyan-dim); border: 1px solid var(--border-accent); }
+#diagIcon svg { stroke: var(--cyan); }
+[data-theme="dark"] #diagIcon svg { stroke: rgba(255,255,255,0.90); }
+.report-section-block {
+  border-radius: var(--r-lg);
+  padding: var(--sp-4);
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  line-height: 1.7;
+  white-space: pre-line;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  max-width: 72ch;
+}
+
+/* ── SPINNERS / PULSE ── */
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse-ring { 0% { transform: scale(1); opacity: 0.6; } 100% { transform: scale(1.6); opacity: 0; } }
+.spin-fast { animation: spin 0.7s linear infinite; }
+.spin-slow { animation: spin 1s linear infinite; }
+.pulse-ring { animation: pulse-ring 1.2s ease-out infinite; }
+
+/* ══ CLINICAL COPILOT ════════════════════════════════════════════════════ */
+
+/* Scrim behind the panel — focuses attention, dismissible */
+.copilot-scrim {
+  position: fixed; inset: 0; z-index: 59;
+  background: var(--bg-overlay);
+  opacity: 0; pointer-events: none;
+  transition: opacity var(--dur-panel) var(--ease-out);
+  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+}
+.copilot-scrim.open { opacity: 1; pointer-events: auto; }
+
+.chat-panel {
+  position: fixed; inset-block: 0; inset-inline-end: 0;
+  width: min(420px, 100vw);
+  z-index: 60;
+  display: flex; flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.42s var(--ease-drawer);
+  background: var(--surface-3);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  border-inline-start: 1px solid var(--card-border);
+  box-shadow: -8px 0 48px rgba(14,30,61,0.12), -1px 0 0 rgba(14,30,61,0.06);
+}
+:root[dir="rtl"] .chat-panel { transform: translateX(-100%); }
+[data-theme="dark"] .chat-panel {
+  border-inline-start-color: rgba(255,255,255,0.07);
+  box-shadow: -8px 0 56px rgba(0,0,0,0.5);
+}
+.chat-panel.open,
+:root[dir="rtl"] .chat-panel.open { transform: translateX(0); }
+
+/* subtle top aura inside the panel */
+.chat-panel::before {
+  content: ""; position: absolute; inset-block-start: 0; inset-inline: 0; height: 160px;
+  background: var(--gradient-hero); pointer-events: none; opacity: 0.8;
+}
+
+/* ── Header ── */
+.copilot-head {
+  position: relative; z-index: 1; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--sp-3); padding: var(--sp-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.copilot-mark {
+  position: relative; width: 2.25rem; height: 2.25rem; flex-shrink: 0;
+  border-radius: var(--r-lg); display: flex; align-items: center; justify-content: center;
+  background: var(--gradient-primary); box-shadow: 0 2px 14px var(--cyan-glow);
+}
+.copilot-mark .live-dot {
+  position: absolute; inset-block-start: -2px; inset-inline-end: -2px;
+  width: 0.6rem; height: 0.6rem; border-radius: 50%;
+  background: var(--success); border: 2px solid var(--bg-surface);
+}
+.copilot-title { font-family: 'Outfit', sans-serif; font-size: 0.9375rem; font-weight: 700; color: var(--text-primary); letter-spacing: -0.02em; line-height: 1.1; }
+.copilot-status {
+  display: flex; align-items: center; gap: 5px; margin-top: 2px;
+  font-size: 0.625rem; color: var(--text-tertiary);
+  font-family: 'JetBrains Mono', monospace; letter-spacing: 0.04em; text-transform: uppercase;
+}
+.copilot-status .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--success); flex-shrink: 0; }
+.copilot-status[data-state="busy"] .dot { background: var(--cyan); animation: copilot-pulse 1s ease-in-out infinite; }
+.copilot-status[data-state="error"] .dot { background: var(--danger); }
+@keyframes copilot-pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+.copilot-iconbtn {
+  width: 2rem; height: 2rem; border-radius: var(--r-md);
+  background: none; border: none; cursor: pointer; color: var(--text-tertiary);
+  display: flex; align-items: center; justify-content: center;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.copilot-iconbtn:hover { background: var(--bg-subtle); color: var(--cyan); }
+.copilot-iconbtn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+/* ── Scan context strip ── */
+.copilot-context {
+  position: relative; z-index: 1; flex-shrink: 0;
+  display: flex; align-items: center; gap: var(--sp-3);
+  margin: var(--sp-3) var(--sp-4) 0; padding: var(--sp-3);
+  border-radius: var(--r-lg); border: 1px solid var(--border-default);
+  background: var(--surface-2);
+}
+.copilot-context .ctx-label { font-size: 0.5625rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+.copilot-context .ctx-finding { font-size: 0.8125rem; font-weight: 600; color: var(--text-primary); font-family: 'Outfit', sans-serif; line-height: 1.2; }
+
+/* ── Message log ── */
+.copilot-log {
+  position: relative; z-index: 1; flex: 1; overflow-y: auto;
+  padding: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-4);
+  scroll-behavior: smooth; overscroll-behavior: contain;
+}
+.chat-msg { display: flex; gap: var(--sp-2); animation: lr-reveal 0.3s var(--ease-out) both; }
+.chat-msg.from-user { flex-direction: row-reverse; }
+.chat-avatar {
+  width: 1.625rem; height: 1.625rem; border-radius: 50%; flex-shrink: 0; margin-top: 1px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--gradient-primary); box-shadow: 0 1px 6px var(--cyan-glow);
+}
+.chat-bubble {
+  max-width: 84%; padding: 0.625rem 0.875rem; border-radius: var(--r-xl);
+  font-size: 0.84375rem; line-height: 1.6; word-wrap: break-word; overflow-wrap: anywhere;
+}
+.from-user .chat-bubble {
+  background: var(--gradient-primary); color: #fff;
+  border-start-end-radius: var(--r-xs);
+  box-shadow: 0 2px 16px rgba(0,168,204,0.26);
+}
+.from-ai .chat-bubble {
+  background: var(--bg-elevated); color: var(--text-secondary);
+  border: 1px solid var(--border-default); border-start-start-radius: var(--r-xs);
+}
+/* rich markdown inside AI bubbles */
+.chat-bubble p { margin: 0 0 0.5rem; }
+.chat-bubble p:last-child { margin-bottom: 0; }
+.chat-bubble strong { color: var(--text-primary); font-weight: 700; }
+.from-user .chat-bubble strong { color: #fff; }
+.chat-bubble h3, .chat-bubble h4 { font-family: 'Outfit', sans-serif; color: var(--text-primary); margin: 0.6rem 0 0.3rem; line-height: 1.25; }
+.chat-bubble h3 { font-size: 0.875rem; font-weight: 700; }
+.chat-bubble h4 { font-size: 0.8125rem; font-weight: 600; }
+.chat-bubble ul, .chat-bubble ol { margin: 0.35rem 0; padding-inline-start: 1.1rem; display: flex; flex-direction: column; gap: 0.2rem; }
+.chat-bubble li { line-height: 1.55; }
+.chat-bubble li::marker { color: var(--cyan); }
+.chat-bubble code { background: var(--bg-muted); padding: 1px 5px; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 0.78em; color: var(--text-secondary); }
+.chat-bubble pre { background: var(--bg-muted); padding: 0.6rem 0.75rem; border-radius: var(--r-md); overflow-x: auto; margin: 0.4rem 0; }
+.chat-bubble pre code { background: none; padding: 0; font-size: 0.75rem; line-height: 1.5; }
+.chat-bubble a { color: var(--cyan); text-decoration: underline; text-underline-offset: 2px; }
+.chat-bubble hr { border: none; border-top: 1px solid var(--border-default); margin: 0.6rem 0; }
+.chat-bubble table { border-collapse: collapse; width: 100%; margin: 0.45rem 0; font-size: 0.78rem; }
+.chat-bubble th, .chat-bubble td { border: 1px solid var(--border-default); padding: 3px 8px; text-align: start; }
+.chat-bubble th { background: var(--bg-subtle); font-weight: 600; color: var(--text-primary); }
+
+/* streaming caret */
+.stream-caret {
+  display: inline-block; width: 0.5em; height: 1em; vertical-align: -0.12em;
+  margin-inline-start: 1px; border-radius: 1px; background: var(--cyan);
+  animation: caret-blink 0.9s steps(1) infinite;
+}
+@keyframes caret-blink { 0%,49% { opacity: 1; } 50%,100% { opacity: 0; } }
+
+/* typing / thinking shimmer */
+.chat-thinking { display: flex; align-items: center; gap: 0.55rem; }
+.typing-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted); animation: bounce 1.2s ease infinite; }
+@keyframes bounce { 0%, 80%, 100% { transform: translateY(0); opacity: 0.5; } 40% { transform: translateY(-6px); opacity: 1; } }
+.thinking-label { font-size: 0.75rem; color: var(--text-tertiary); }
+
+/* ── Empty state ── */
+.copilot-empty {
+  position: relative; z-index: 1; flex: 1; min-height: 0; overflow-y: auto;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: var(--sp-6) var(--sp-5); gap: var(--sp-2);
+}
+.copilot-empty-orb {
+  width: 3.5rem; height: 3.5rem; border-radius: var(--r-2xl); margin-bottom: var(--sp-2);
+  display: flex; align-items: center; justify-content: center;
+  background: var(--gradient-primary); box-shadow: 0 8px 28px var(--cyan-glow);
+  animation: orb-float 5s ease-in-out infinite;
+}
+@keyframes orb-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.copilot-empty h3 { font-family: 'Outfit', sans-serif; font-size: 1.0625rem; font-weight: 700; color: var(--text-primary); letter-spacing: -0.02em; }
+.copilot-empty p { font-size: 0.8125rem; color: var(--text-tertiary); max-width: 22rem; line-height: 1.55; }
+.copilot-suggest { width: 100%; max-width: 22rem; margin-top: var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-2); }
+.suggest-card {
+  display: flex; align-items: center; gap: var(--sp-3); width: 100%;
+  padding: 0.7rem 0.85rem; border-radius: var(--r-lg);
+  border: 1px solid var(--border-default); background: var(--surface-2);
+  cursor: pointer; text-align: start;
+  transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+.suggest-card:hover { transform: translateY(-1px); border-color: var(--border-accent); background: var(--cyan-dim); }
+.suggest-card:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.suggest-card .sc-icon { width: 1.75rem; height: 1.75rem; flex-shrink: 0; border-radius: var(--r-md); display: flex; align-items: center; justify-content: center; background: var(--cyan-dim); color: var(--cyan); }
+.suggest-card .sc-text { font-size: 0.8125rem; font-weight: 500; color: var(--text-secondary); line-height: 1.3; }
+
+/* ── Contextual quick actions (above input) ── */
+.copilot-actions { position: relative; z-index: 1; flex-shrink: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2); padding: 0 var(--sp-4) var(--sp-2); }
+.copilot-actions:empty { display: none; }
+.action-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 0.71875rem; font-weight: 500; padding: 0.3rem 0.7rem;
+  border-radius: 9999px; border: 1px solid var(--border-accent);
+  background: var(--cyan-dim); color: var(--cyan); cursor: pointer; white-space: nowrap;
+  transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+.action-chip:hover { background: var(--cyan-mid); transform: translateY(-1px); }
+.action-chip:active { transform: scale(0.97); }
+.action-chip:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.action-chip svg { width: 12px; height: 12px; }
+
+/* ── Composer ── */
+.copilot-composer {
+  position: relative; z-index: 1; flex-shrink: 0;
+  padding: var(--sp-3) var(--sp-4) var(--sp-4); border-top: 1px solid var(--border-subtle);
+}
+.composer-shell {
+  display: flex; align-items: flex-end; gap: var(--sp-2);
+  padding: 0.4rem 0.4rem 0.4rem 0.85rem;
+  border-radius: var(--r-xl); border: 1px solid var(--border-default);
+  background: var(--bg-surface); transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+:root[dir="rtl"] .composer-shell { padding: 0.4rem 0.85rem 0.4rem 0.4rem; }
+.composer-shell:focus-within { border-color: var(--cyan); box-shadow: var(--shadow-cyan); }
+.composer-input {
+  flex: 1; border: none; background: none; resize: none; outline: none;
+  font-family: inherit; font-size: 0.875rem; line-height: 1.5; color: var(--text-primary);
+  max-height: 7.5rem; padding: 0.35rem 0; min-height: 1.5rem;
+}
+.composer-input::placeholder { color: var(--text-muted); }
+.composer-send {
+  width: 2.25rem; height: 2.25rem; flex-shrink: 0; border-radius: var(--r-lg);
+  background: var(--gradient-primary); border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 10px var(--cyan-glow);
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.composer-send:hover { opacity: 0.88; }
+.composer-send:active { transform: scale(0.93); }
+.composer-send:disabled { opacity: 0.4; cursor: not-allowed; }
+.composer-send:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.composer-stop { background: var(--danger); box-shadow: 0 2px 10px rgba(220,38,38,0.3); }
+.composer-hint { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; padding: 0 4px; font-size: 0.625rem; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+.composer-hint .err { color: var(--danger); }
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-panel, .copilot-scrim { transition-duration: 0.01ms; }
+  .chat-msg { animation: none; }
+  .copilot-empty-orb, .typing-dot, .stream-caret, .copilot-status[data-state="busy"] .dot { animation: none; }
+  .copilot-log { scroll-behavior: auto; }
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 1100px) {
+  .ws-lower-split { grid-template-columns: 1fr; }
+  .ws-risk-col { position: static; }
+}
+@media (max-width: 1024px) {
+  .scan-stage-inner { grid-template-columns: 1fr; gap: var(--sp-8); min-height: 0; }
+  .scan-hud { flex-direction: row; flex-wrap: wrap; }
+  .scan-hud .hud-panel { flex: 1; min-width: 13rem; }
+}
+@media (max-width: 768px) {
+  .ws-outer { padding: var(--sp-4) var(--sp-4) var(--sp-12); }
+  .scan-stage-inner { padding: var(--sp-8) var(--sp-5); }
+  .scan-hud { flex-direction: column; }
+  .intake-console { grid-template-columns: 1fr 1fr; }
+  .intake-launch { grid-column: 1 / -1; }
+  .pacs-canvas { min-height: 260px; }
+  #mainImg { min-height: 260px; }
+  .pacs-toolbar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--sp-2);
+    padding: var(--sp-3);
+  }
+  .pacs-toolbar-right { width: 100%; justify-content: flex-end; }
+  .gauge-container { width: 200px; height: 108px; }
+  .gauge-needle { left: 100px; height: 72px; bottom: 10px; }
+  .gauge-dot { left: 93px; bottom: 3px; }
+}
+@media (max-width: 640px) {
+  .intake-console { grid-template-columns: 1fr; }
+  .scan-portal { width: clamp(13rem, 60vw, 16rem); }
+  .scan-caption-title { font-size: 1.375rem; }
+  .chat-panel { width: 100%; }
+}
+/* ════════════════════════════════════════════════════════════════════════
+   CAMERA CAPTURE
+   ════════════════════════════════════════════════════════════════════════ */
+.scan-actions { display: flex; gap: var(--sp-3); margin-top: var(--sp-1); width: 100%; max-width: 26rem; }
+.scan-action-btn {
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  padding: 0.7rem 1rem; border-radius: var(--r-lg);
+  font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.8125rem; font-weight: 600;
+  cursor: pointer; white-space: nowrap;
+  background: rgba(255,255,255,0.80); border: 1px solid var(--border-default); color: var(--text-secondary);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 1px 4px rgba(14,30,61,0.05);
+  transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), filter var(--dur-fast) var(--ease-out);
+}
+.scan-action-btn svg { width: 1rem; height: 1rem; flex-shrink: 0; }
+.scan-action-btn:hover { transform: translateY(-1px); border-color: var(--border-accent); color: var(--text-primary); box-shadow: inset 0 1px 0 rgba(255,255,255,0.95), 0 4px 14px rgba(14,30,61,0.08); }
+.scan-action-btn:active { transform: scale(0.98); }
+.scan-action-cam { position: relative; overflow: hidden; background: var(--gradient-primary); color: #fff; border-color: transparent; box-shadow: 0 2px 14px var(--cyan-glow), inset 0 1px 0 rgba(255,255,255,0.25); }
+.scan-action-cam:hover { color: #fff; transform: translateY(-2px); filter: brightness(1.06); box-shadow: 0 6px 24px var(--cyan-glow), inset 0 1px 0 rgba(255,255,255,0.30); }
+.scan-action-cam:active { transform: scale(0.98); }
+/* shimmer sweep on hover */
+.scan-action-cam::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,0.28) 50%, transparent 80%); transform: translateX(-130%) skewX(-20deg); pointer-events: none; }
+.scan-action-cam:hover::after { animation: lr-btn-shimmer 0.6s var(--ease-out) forwards; }
+[data-theme="dark"] .scan-action-btn { background: rgba(12,18,37,0.7); border-color: rgba(255,255,255,0.08); }
+
+/* Full-screen camera modal */
+.cam-modal { position: fixed; inset: 0; z-index: 200; display: none; flex-direction: column; background: #05070E; }
+.cam-modal.show { display: flex; }
+.cam-head { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: max(env(safe-area-inset-top), var(--sp-4)) var(--sp-5) var(--sp-3); }
+.cam-title { display: flex; align-items: center; gap: 0.5rem; color: #fff; font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 0.9375rem; letter-spacing: -0.02em; }
+.cam-title .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 8px var(--cyan); animation: lr-glow-pulse 2s ease-in-out infinite; }
+.cam-x { width: 2.25rem; height: 2.25rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); color: #fff; cursor: pointer; flex-shrink: 0; }
+.cam-x:hover { background: rgba(255,255,255,0.16); }
+
+.cam-stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+#camVideo, #camReviewImg { width: 100%; height: 100%; object-fit: contain; background: #05070E; }
+.cam-modal[data-cam-state="live"] #camVideo { object-fit: cover; }
+.cam-modal[data-cam-state="review"] #camVideo { display: none; }
+.cam-modal:not([data-cam-state="review"]) #camReviewImg { display: none; }
+
+/* Framing guide */
+.cam-guide { position: absolute; inset: 0; pointer-events: none; z-index: 2; display: none; }
+.cam-modal[data-cam-state="live"] .cam-guide { display: block; }
+.cam-frame { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: min(82vw, 70vh, 540px); aspect-ratio: 1; }
+.cam-corner { position: absolute; width: 32px; height: 32px; border: 2px solid rgba(0,207,255,0.85); }
+.cam-corner.tl { top: 0; left: 0; border-right: none; border-bottom: none; border-radius: 7px 0 0 0; }
+.cam-corner.tr { top: 0; right: 0; border-left: none; border-bottom: none; border-radius: 0 7px 0 0; }
+.cam-corner.bl { bottom: 0; left: 0; border-right: none; border-top: none; border-radius: 0 0 0 7px; }
+.cam-corner.br { bottom: 0; right: 0; border-left: none; border-top: none; border-radius: 0 0 7px 0; }
+.cam-scanline { position: absolute; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, rgba(0,207,255,0.7), transparent); top: 0; animation: cam-scan 2.8s var(--ease-inout) infinite; }
+@keyframes cam-scan { 0%,100% { top: 0; opacity: 0; } 12% { opacity: 1; } 50% { top: 100%; opacity: 1; } 88% { opacity: 1; } }
+.cam-hintwrap { position: absolute; bottom: var(--sp-5); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); width: calc(100% - var(--sp-8)); max-width: 30rem; }
+.cam-hint { font-size: 0.8125rem; font-weight: 600; color: rgba(255,255,255,0.92); text-align: center; line-height: 1.4; text-shadow: 0 1px 8px rgba(0,0,0,0.5); }
+.cam-guides { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+.cam-guide-chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.6rem; border-radius: 9999px; background: rgba(0,0,0,0.4); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.14); font-family: 'JetBrains Mono', monospace; font-size: 0.5625rem; letter-spacing: 0.04em; text-transform: uppercase; color: rgba(255,255,255,0.78); white-space: nowrap; }
+.cam-guide-chip svg { width: 11px; height: 11px; color: var(--cyan); flex-shrink: 0; }
+
+/* Footer controls */
+.cam-foot { position: relative; z-index: 3; display: flex; align-items: center; justify-content: center; min-height: 6rem; padding: var(--sp-4) var(--sp-5) max(env(safe-area-inset-bottom), var(--sp-5)); }
+.cam-foot-live, .cam-foot-review { display: none; align-items: center; justify-content: center; gap: var(--sp-5); flex-wrap: wrap; }
+.cam-modal[data-cam-state="live"] .cam-foot-live { display: flex; }
+.cam-modal[data-cam-state="review"] .cam-foot-review { display: flex; }
+.cam-shutter { width: 4.5rem; height: 4.5rem; border-radius: 50%; background: transparent; border: 4px solid rgba(255,255,255,0.4); cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: transform 0.12s var(--ease-out), border-color 0.15s; padding: 0; }
+.cam-shutter::after { content: ''; width: 3.4rem; height: 3.4rem; border-radius: 50%; background: #fff; transition: transform 0.12s var(--ease-out); }
+.cam-shutter:hover { border-color: rgba(0,207,255,0.7); }
+.cam-shutter:active::after { transform: scale(0.88); }
+.cam-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.75rem 1.5rem; border-radius: var(--r-lg); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.875rem; font-weight: 600; cursor: pointer; white-space: nowrap; border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.08); color: #fff; transition: background 0.15s, transform 0.12s, filter 0.15s; }
+.cam-btn:hover { background: rgba(255,255,255,0.16); }
+.cam-btn:active { transform: scale(0.97); }
+.cam-btn svg { width: 1rem; height: 1rem; }
+.cam-btn-primary { background: var(--gradient-primary); border-color: transparent; box-shadow: 0 4px 18px var(--cyan-glow); }
+.cam-btn-primary:hover { filter: brightness(1.06); background: var(--gradient-primary); }
+
+/* Loading + error overlays */
+.cam-overlay { position: absolute; inset: 0; z-index: 4; display: none; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-4); text-align: center; padding: var(--sp-8); background: #05070E; }
+.cam-modal[data-cam-state="loading"] .cam-overlay-loading { display: flex; }
+.cam-modal[data-cam-state="error"] .cam-overlay-error,
+.cam-modal[data-cam-state="unsupported"] .cam-overlay-error { display: flex; }
+.cam-spinner { width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 3px solid rgba(255,255,255,0.15); border-top-color: var(--cyan); animation: lr-spin 0.8s linear infinite; }
+.cam-overlay p { color: rgba(255,255,255,0.8); font-size: 0.875rem; line-height: 1.6; max-width: 34ch; }
+.cam-overlay h4 { color: #fff; font-family: 'Outfit', sans-serif; font-size: 1.0625rem; font-weight: 700; letter-spacing: -0.02em; }
+.cam-err-icon { width: 3.25rem; height: 3.25rem; border-radius: 50%; background: rgba(240,69,69,0.14); border: 1px solid rgba(240,69,69,0.3); display: flex; align-items: center; justify-content: center; }
+
+@media (max-width: 560px) {
+  .scan-actions { flex-direction: column; max-width: none; gap: var(--sp-2); }
+  .scan-action-btn { padding: 0.85rem 1rem; font-size: 0.875rem; }
+  .scan-action-cam { order: -1; }   /* camera action surfaces to the top on mobile */
+  .cam-btn { padding: 0.7rem 1.1rem; font-size: 0.8125rem; }
+}
+@media (prefers-reduced-motion: reduce) { .cam-scanline { animation: none; display: none; } }
+</style>
+</head>
+<body>
+
+<div class="lr-main">
+
+  <header class="lr-topbar">
+    <div style="display:flex;align-items:center;gap:var(--sp-4)">
+      <button class="lr-hamburger" onclick="toggleSidebar()" aria-label="Toggle sidebar">
+        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+      <div>
+        <h1 style="font-family:'Outfit',sans-serif;font-size:0.9375rem;font-weight:700;color:var(--text-primary);letter-spacing:-0.025em">New Analysis</h1>
+        <p style="font-size:0.5625rem;color:var(--text-tertiary);font-family:'JetBrains Mono',monospace;letter-spacing:0.07em;text-transform:uppercase">DenseNet-121 · 14-Class CheXpert · Grad-CAM++</p>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:var(--sp-3)">
+      <div style="display:flex;align-items:center;gap:0.375rem;padding:0.3rem 0.75rem;border-radius:9999px;background:rgba(0,168,204,0.07);border:1px solid rgba(0,168,204,0.18)">
+        <div class="status-dot-live"></div>
+        <span style="font-size:0.5rem;color:var(--cyan);font-family:'JetBrains Mono',monospace;letter-spacing:0.08em;font-weight:700;text-transform:uppercase">Model Ready</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="ws-outer">
+
+    <!-- ── SESSION RESTORE BANNER ── -->
+    <div id="sessionBanner" style="display:none;align-items:center;justify-content:space-between;gap:var(--sp-4);padding:var(--sp-3) var(--sp-5);margin-bottom:var(--sp-5);border-radius:var(--r-xl);background:rgba(0,168,204,0.05);border:1px solid rgba(0,168,204,0.16)">
+      <div style="display:flex;align-items:center;gap:var(--sp-3)">
+        <svg width="14" height="14" fill="none" stroke="var(--cyan)" viewBox="0 0 24 24" style="flex-shrink:0"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <p style="font-size:0.8125rem;color:var(--text-secondary)">Previous analysis available from this session.</p>
+      </div>
+      <div style="display:flex;gap:var(--sp-2);flex-shrink:0">
+        <button onclick="restoreSession()" class="btn btn-secondary btn-sm">Restore</button>
+        <button onclick="clearSession()" style="padding:0.375rem 0.75rem;border-radius:var(--r-md);font-size:0.8rem;cursor:pointer;border:none;background:transparent;color:var(--text-muted)">Clear</button>
+      </div>
+    </div>
+
+    <!-- ── UPLOAD SECTION ── -->
+    <div id="uploadSection">
+      <!-- ════ SCAN CHAMBER ════ -->
+      <div class="scan-stage lr-scale-in">
+
+        <!-- Atmospheric background -->
+        <div class="scan-atmos">
+          <div class="scan-grid"></div>
+          <div class="scan-orb scan-orb-1"></div>
+          <div class="scan-orb scan-orb-2"></div>
+          <svg class="scan-silhouette" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="0.6" d="M12 3v18M7 5c-1 3-3 4-4 4.5M17 5c1 3 3 4 4 4.5M6 9.5C6 14 8 18 12 19c4-1 6-5 6-9.5"/>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="0.5" d="M9 8c0 3 1 6 3 7m3-7c0 3-1 6-3 7"/>
+          </svg>
+          <div class="scan-particle" style="top:22%;left:20%"></div>
+          <div class="scan-particle" style="top:68%;left:30%;animation-delay:-2s"></div>
+          <div class="scan-particle" style="top:38%;left:54%;animation-delay:-4s"></div>
+          <div class="scan-particle" style="top:78%;left:62%;animation-delay:-1s"></div>
+          <div class="scan-particle" style="top:18%;left:70%;animation-delay:-3.5s"></div>
+        </div>
+
+        <div class="scan-stage-inner">
+
+          <!-- Portal zone -->
+          <div class="scan-portal-zone">
+
+            <!-- The scan portal = #dropZone (all JS handlers preserved) -->
+            <div id="dropZone" class="scan-portal"
+              onclick="document.getElementById('fileInput').click()"
+              ondragover="event.preventDefault();this.classList.add('drag-over')"
+              ondragleave="this.classList.remove('drag-over')"
+              ondrop="handleDrop(event)"
+              role="button" tabindex="0" aria-label="Upload chest X-ray"
+              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('fileInput').click();}">
+              <div class="portal-ring-dashed"></div>
+              <div class="portal-ring"></div>
+              <div class="portal-ring-2"></div>
+              <div class="portal-ring-3"></div>
+              <div class="portal-glow"></div>
+              <div class="portal-sweep"></div>
+              <div class="portal-core">
+                <div id="dropDefault">
+                  <div class="portal-glyph">
+                    <svg width="26" height="26" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+                  </div>
+                  <p style="font-size:0.875rem;font-weight:700;color:var(--text-primary);letter-spacing:-0.02em">Drop scan</p>
+                  <p style="font-size:0.6875rem;color:var(--text-tertiary);margin-top:2px">or click to browse</p>
+                </div>
+                <div id="dropPreview" class="hidden">
+                  <img id="previewImg" src="" alt="Selected chest X-ray preview"/>
+                  <p id="previewName"></p>
+                  <p>Click to change image</p>
+                </div>
+              </div>
+              <div class="portal-loaded-badge">
+                <span style="width:4px;height:4px;border-radius:50%;background:#00CFFF;box-shadow:0 0 6px #00CFFF"></span>
+                Scan Loaded
+              </div>
+            </div>
+            <input type="file" id="fileInput" accept="image/jpeg,image/png,.dcm,application/dicom" class="hidden" onchange="handleFile(this.files[0])"/>
+
+            <!-- Caption -->
+            <div>
+              <h2 class="scan-caption-title">Initialize Diagnostic Scan</h2>
+              <p class="scan-caption-sub">Place a chest radiograph into the scan field, or capture one with your camera. The AI engine will prepare it for deep diagnostic analysis.</p>
+            </div>
+            <!-- Capture entry points -->
+            <div class="scan-actions">
+              <button type="button" class="scan-action-btn" onclick="document.getElementById('fileInput').click()">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+                Browse Files
+              </button>
+              <button type="button" class="scan-action-btn scan-action-cam" id="takePhotoBtn" onclick="openCamera()">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                Take X-Ray Photo
+              </button>
+            </div>
+            <div class="scan-chips">
+              <span class="scan-chip"><span class="status-dot-live"></span>Neural Engine Online</span>
+              <span class="scan-chip">DenseNet-121</span>
+              <span class="scan-chip">14 Pathologies</span>
+              <span class="scan-chip">Grad-CAM++</span>
+            </div>
+          </div>
+
+          <!-- HUD rail -->
+          <div class="scan-hud">
+
+            <div class="hud-panel">
+              <p class="hud-label">Diagnostic Engine</p>
+              <div class="hud-row">
+                <div class="hud-dot"><svg width="9" height="9" fill="none" stroke="var(--cyan)" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg></div>
+                <div><p style="font-size:0.75rem;font-weight:600;color:var(--text-primary)">14-Class Detection</p><p style="font-size:0.625rem;color:var(--text-tertiary);line-height:1.4">CheXpert benchmark training</p></div>
+              </div>
+              <div class="hud-row">
+                <div class="hud-dot"><svg width="9" height="9" fill="none" stroke="var(--cyan)" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg></div>
+                <div><p style="font-size:0.75rem;font-weight:600;color:var(--text-primary)">Grad-CAM++ Heatmaps</p><p style="font-size:0.625rem;color:var(--text-tertiary);line-height:1.4">Attention per finding</p></div>
+              </div>
+              <div class="hud-row">
+                <div class="hud-dot"><svg width="9" height="9" fill="none" stroke="var(--cyan)" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg></div>
+                <div><p style="font-size:0.75rem;font-weight:600;color:var(--text-primary)">Gemini Narrative</p><p style="font-size:0.625rem;color:var(--text-tertiary);line-height:1.4">6-level risk scoring</p></div>
+              </div>
+            </div>
+
+            <div class="hud-panel">
+              <p class="hud-label">Supported Modalities</p>
+              <div style="display:flex;flex-wrap:wrap;gap:0.375rem">
+                <span class="scan-chip">JPEG</span>
+                <span class="scan-chip">PNG</span>
+                <span class="scan-chip">DICOM</span>
+                <span class="scan-chip">≤ 15 MB</span>
+              </div>
+            </div>
+
+            <div class="hud-panel">
+              <p class="hud-label">Detectable Conditions</p>
+              <div class="hud-cond-grid">
+                <div class="hud-cond"><i></i>Atelectasis</div>
+                <div class="hud-cond"><i></i>Cardiomegaly</div>
+                <div class="hud-cond"><i></i>Consolidation</div>
+                <div class="hud-cond"><i></i>Edema</div>
+                <div class="hud-cond"><i></i>Effusion</div>
+                <div class="hud-cond"><i></i>Pneumonia</div>
+                <div class="hud-cond"><i></i>Pneumothorax</div>
+                <div class="hud-cond"><i></i>Lung Lesion</div>
+                <div class="hud-cond"><i></i>Lung Opacity</div>
+                <div class="hud-cond"><i></i>Fracture</div>
+                <div class="hud-cond"><i></i>Enlarged C.M.</div>
+                <div class="hud-cond"><i></i>No Finding</div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- ════ INTAKE CONSOLE ════ -->
+      <div id="uploadError" style="display:none;border-radius:var(--r-md);padding:0.75rem var(--sp-4);font-size:0.875rem;margin:var(--sp-4) 0;background:var(--danger-dim);border:1px solid rgba(220,38,38,0.25);color:var(--danger)"></div>
+
+      <div class="intake-console lr-scale-in lr-d1">
+        <div class="intake-field">
+          <label for="patAge" class="lr-label">Patient Age</label>
+          <input type="number" id="patAge" placeholder="e.g. 45" min="1" max="120" class="lr-input"/>
+        </div>
+        <div class="intake-field">
+          <label for="patGender" class="lr-label">Sex</label>
+          <select id="patGender" class="lr-input">
+            <option value="N/A">Not specified</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+          </select>
+        </div>
+        <div class="intake-field">
+          <label for="patId" class="lr-label">Patient ID <span style="font-size:0.7rem;color:var(--text-muted);font-weight:400">(optional)</span></label>
+          <input type="text" id="patId" placeholder="PAT-2024-001" maxlength="64" class="lr-input" autocomplete="off" spellcheck="false"/>
+        </div>
+        <div class="intake-launch">
+          <span style="font-size:0.5rem;color:var(--text-muted);font-family:'JetBrains Mono',monospace;letter-spacing:0.1em;text-transform:uppercase;text-align:center">Stage 1 of 1</span>
+          <button id="analyzeBtn" onclick="startAnalysis()" class="launch-btn" disabled>
+            <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            Begin AI Diagnostic Scan
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PIPELINE ANIMATION ── -->
+    <div id="pipelineSection" class="hidden ws-pipeline-frame">
+      <div class="ws-pipeline-head">
+        <h3 class="font-semibold flex items-center gap-2" style="color:var(--text-primary);font-family:'Outfit',sans-serif;font-size:0.9375rem;letter-spacing:-0.02em">
+          <span class="relative flex h-2 w-2">
+            <span class="pulse-ring absolute inline-flex h-full w-full rounded-full" style="background:var(--cyan);opacity:0.6"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2" style="background:var(--cyan)"></span>
+          </span>
+          AI Processing Pipeline
+        </h3>
+        <button id="cancelBtn" onclick="cancelAnalysis()"
+          style="display:none;padding:0.375rem 0.875rem;border-radius:var(--r-md);font-size:0.8125rem;font-weight:500;cursor:pointer;border:1px solid var(--border-default);background:transparent;color:var(--text-tertiary);transition:border-color var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out)"
+          onmouseover="this.style.borderColor='rgba(240,69,69,0.45)';this.style.color='#F08080'"
+          onmouseout="this.style.borderColor='var(--border-default)';this.style.color='var(--text-tertiary)'">
+          Cancel
+        </button>
+      </div>
+      <div class="ws-pipeline-body">
+        <div id="pipelineError" style="display:none;align-items:flex-start;gap:var(--sp-4);padding:var(--sp-4);border-radius:var(--r-lg);background:var(--danger-dim);border:1px solid rgba(220,38,38,0.22);margin-bottom:var(--sp-4)">
+          <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="flex-shrink:0;margin-top:1px;color:var(--danger)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          <div style="flex:1;min-width:0">
+            <p style="font-size:0.875rem;font-weight:600;color:var(--danger);margin-bottom:var(--sp-1)">Analysis failed</p>
+            <p id="pipelineErrMsg" style="font-size:0.8125rem;color:var(--text-secondary);margin-bottom:var(--sp-3)"></p>
+            <div style="display:flex;gap:var(--sp-3);flex-wrap:wrap">
+              <button onclick="retryAnalysis()" class="btn btn-secondary btn-sm">Retry analysis</button>
+              <button onclick="cancelToUpload()" style="padding:0.375rem 0.875rem;border-radius:var(--r-md);font-size:0.8125rem;font-weight:500;cursor:pointer;border:none;background:transparent;color:var(--text-tertiary)">Choose different image</button>
+            </div>
+          </div>
+        </div>
+        <div class="space-y-4" id="pipelineSteps"></div>
+      </div>
+    </div>
+
+    <!-- ── RESULTS SECTION ── -->
+    <div id="resultsSection" class="hidden space-y-4">
+
+      <!-- Full-width diagnosis banner -->
+      <div id="diagBanner" class="results-card report-section" style="animation-delay:0.05s;position:relative;overflow:hidden">
+        <!-- Ambient background orb -->
+        <div style="position:absolute;top:-60px;right:-40px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(0,168,204,0.06) 0%,transparent 70%);pointer-events:none"></div>
+        <div class="diag-banner-inner">
+          <div class="flex items-center gap-4">
+            <div id="diagIcon" style="width:3.25rem;height:3.25rem;border-radius:var(--r-xl);display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 16px rgba(0,168,204,0.15),0 0 0 1px rgba(255,255,255,0.40)">
+              <svg style="width:1.625rem;height:1.625rem" fill="none" stroke="white" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            </div>
+            <div>
+              <p style="font-size:0.5rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.12em;margin-bottom:3px;font-family:'JetBrains Mono',monospace;display:flex;align-items:center;gap:0.375rem">
+                <span style="display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--cyan);box-shadow:0 0 4px var(--cyan-glow)"></span>
+                AI Primary Finding
+              </p>
+              <h2 id="diagName" style="font-size:1.375rem;font-weight:800;color:var(--text-primary);font-family:'Outfit',sans-serif;letter-spacing:-0.035em;line-height:1.15"></h2>
+              <p id="diagAr" style="font-size:0.875rem;color:var(--text-tertiary);margin-top:2px;direction:rtl"></p>
+            </div>
+          </div>
+          <div class="diag-banner-actions">
+            <span id="riskBadge" class="badge"></span>
+            <button onclick="downloadPDF()" class="btn btn-glass btn-sm">
+              <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              PDF Report
+            </button>
+            <button onclick="toggleChat()" class="btn btn-primary btn-sm">
+              <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+              Ask LuminaRay Clinical Assistant
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- No-Finding clinical status — shown ONLY when the model returns "No Finding" -->
+      <div id="normalStatus" class="results-card report-section hidden" style="animation-delay:0.08s">
+        <div style="display:flex;align-items:center;gap:var(--sp-4);padding:var(--sp-4) var(--sp-5)">
+          <div style="width:2.875rem;height:2.875rem;border-radius:var(--r-xl);display:flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--success-dim);box-shadow:0 0 0 1px rgba(16,185,129,0.30)">
+            <svg width="24" height="24" fill="none" stroke="var(--success)" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+          </div>
+          <div style="flex:1;min-width:0">
+            <span class="badge badge-low" style="display:inline-flex;align-items:center;gap:0.375rem;font-weight:700">
+              <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              No Abnormal Findings Detected
+            </span>
+            <p style="margin-top:7px;font-size:0.9375rem;font-weight:600;color:var(--text-primary);font-family:'Outfit',sans-serif;letter-spacing:-0.01em">AI Review Complete — No significant pathology identified.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── PACS IMAGING HERO ── -->
+      <div class="pacs-hero report-section" style="animation-delay:0.10s">
+        <div class="pacs-canvas">
+          <!-- PACS corner bracket markers -->
+          <div class="pacs-corner pacs-corner-tl"></div>
+          <div class="pacs-corner pacs-corner-tr"></div>
+          <div class="pacs-corner pacs-corner-bl"></div>
+          <div class="pacs-corner pacs-corner-br"></div>
+
+          <!-- Ambient scan sweep -->
+          <div class="pacs-scan-line"></div>
+
+          <!-- "No Finding" success treatment (shown only when normal; never obscures the image) -->
+          <div class="pacs-normal-veil"></div>
+          <div class="pacs-normal-chip">
+            <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            Normal — No Abnormality
+          </div>
+
+          <!-- The X-ray image -->
+          <img id="mainImg" src="" alt="Chest X-Ray" class="w-full h-full object-contain"/>
+
+          <!-- Floating glass toolbar -->
+          <div class="pacs-toolbar">
+            <div class="pacs-toolbar-left">
+              <!-- Gradcam multi-finding selector; JS removes .hidden when multiple findings present -->
+              <div id="gradcamSelector" class="hidden" style="display:flex;align-items:center;gap:var(--sp-2)">
+                <span class="pacs-gcam-label">Finding:</span>
+                <div id="gradcamBtns" style="display:flex;gap:0.375rem;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;max-width:260px"></div>
+              </div>
+              <!-- Scan info chip — hidden when gradcam selector is active -->
+              <div class="pacs-info-chip">
+                <div style="width:5px;height:5px;border-radius:50%;background:var(--cyan);animation:lr-glow-pulse 2.2s ease-in-out infinite;flex-shrink:0"></div>
+                <span style="font-size:0.5rem;color:rgba(255,255,255,0.40);font-family:'JetBrains Mono',monospace;letter-spacing:0.09em;text-transform:uppercase">Grad-CAM++</span>
+              </div>
+            </div>
+            <div class="pacs-toolbar-right">
+              <!-- Image view tabs -->
+              <div style="display:flex;gap:2px;padding:3px;border-radius:var(--r-md);background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.09)">
+                <button class="img-tab active" onclick="switchImg('original',this)" id="tabOrig">Original</button>
+                <button class="img-tab" onclick="switchImg('heatmap',this)" id="tabHeat">Heatmap</button>
+                <button class="img-tab" onclick="switchImg('overlay',this)" id="tabOver">Overlay</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── LOWER: Report LEFT + Risk signal RIGHT ── -->
+      <div class="ws-lower-split">
+
+        <!-- LEFT: Clinical report -->
+        <div class="ws-report-col">
+          <div class="results-card report-section" style="animation-delay:0.22s">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--border-subtle)">
+              <div style="display:flex;align-items:center;gap:var(--sp-2)">
+                <div style="width:4px;height:1.125rem;border-radius:2px;background:var(--gradient-primary)"></div>
+                <p style="font-size:0.9375rem;font-weight:700;color:var(--text-primary);font-family:'Outfit',sans-serif;letter-spacing:-0.022em">Clinical Report</p>
+              </div>
+              <button onclick="toggleReport()" id="reportToggle" class="btn btn-glass btn-sm" style="font-size:0.75rem">Hide</button>
+            </div>
+            <div id="reportContent" class="p-5">
+              <div id="reportSections" class="space-y-5"></div>
+            </div>
+          </div>
+          <div style="padding:0 var(--sp-2)">
+            <p style="font-size:0.5rem;color:var(--text-muted);text-align:center;font-family:'JetBrains Mono',monospace;letter-spacing:0.06em;text-transform:uppercase">AI decision-support only · Not verified by a radiologist · Do not use as sole basis for clinical decisions</p>
+          </div>
+        </div>
+
+        <!-- RIGHT: Risk signal -->
+        <div class="ws-risk-col">
+
+          <!-- Risk signal card -->
+          <div class="risk-signal-card report-section" style="animation-delay:0.14s">
+            <p style="font-size:0.5625rem;font-weight:700;color:var(--text-muted);margin-bottom:var(--sp-4);text-transform:uppercase;letter-spacing:0.10em;font-family:'JetBrains Mono',monospace">Risk Assessment</p>
+
+            <!-- SVG arc gauge -->
+            <div class="gauge-container" id="gaugeContainer">
+              <!-- Arc background + colored segments -->
+              <svg class="gauge-arcs-svg" viewBox="0 0 240 124" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Outer glow track (very subtle) -->
+                <path d="M 18 120 A 102 102 0 0 1 222 120" stroke="rgba(0,168,204,0.06)" stroke-width="14" stroke-linecap="round"/>
+                <!-- Background track -->
+                <path d="M 20 120 A 100 100 0 0 1 220 120" stroke="rgba(14,30,61,0.08)" stroke-width="6" stroke-linecap="round"/>
+                <!-- Routine segment -->
+                <path d="M 20 120 A 100 100 0 0 1 39.1 61.2" stroke="#4D9FFF" stroke-width="6" stroke-linecap="round" opacity="0.50"/>
+                <!-- Low segment -->
+                <path d="M 39.1 61.2 A 100 100 0 0 1 89.1 24.9" stroke="#20D4A8" stroke-width="6" stroke-linecap="round" opacity="0.50"/>
+                <!-- Moderate segment -->
+                <path d="M 89.1 24.9 A 100 100 0 0 1 150.9 24.9" stroke="#F5B942" stroke-width="6" stroke-linecap="round" opacity="0.50"/>
+                <!-- Mod-High segment -->
+                <path d="M 150.9 24.9 A 100 100 0 0 1 200.9 61.2" stroke="#F07832" stroke-width="6" stroke-linecap="round" opacity="0.50"/>
+                <!-- High/Critical segment -->
+                <path d="M 200.9 61.2 A 100 100 0 0 1 220 120" stroke="#F04545" stroke-width="6" stroke-linecap="round" opacity="0.50"/>
+                <!-- Inner ring cutout for donut depth -->
+                <circle cx="120" cy="120" r="71" fill="none" stroke="var(--bg-base)" stroke-width="50" opacity="0.93"/>
+                <!-- Thin inner accent ring -->
+                <path d="M 30 120 A 90 90 0 0 1 210 120" stroke="rgba(14,30,61,0.05)" stroke-width="1" stroke-linecap="round"/>
+                <!-- Segment divider marks -->
+                <line x1="118" y1="21" x2="122" y2="27" stroke="rgba(14,30,61,0.12)" stroke-width="1.5" stroke-linecap="round"/>
+                <line x1="38" y1="62" x2="44" y2="66" stroke="rgba(14,30,61,0.12)" stroke-width="1.5" stroke-linecap="round"/>
+                <line x1="202" y1="62" x2="196" y2="66" stroke="rgba(14,30,61,0.12)" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+
+              <!-- JS-controlled needle -->
+              <div class="gauge-needle" id="gaugeNeedle"></div>
+              <!-- Pivot dot with pulse -->
+              <div class="gauge-dot"></div>
+            </div>
+
+            <!-- Risk labels -->
+            <div class="gauge-risk-labels">
+              <span style="font-size:0.5rem;font-family:'JetBrains Mono',monospace;color:#4D9FFF">Routine</span>
+              <span style="font-size:0.5rem;font-family:'JetBrains Mono',monospace;color:#20D4A8">Low</span>
+              <span style="font-size:0.5rem;font-family:'JetBrains Mono',monospace;color:#F5B942">Mod.</span>
+              <span style="font-size:0.5rem;font-family:'JetBrains Mono',monospace;color:#F07832">M-H</span>
+              <span style="font-size:0.5rem;font-family:'JetBrains Mono',monospace;color:#F04545">High</span>
+            </div>
+
+            <!-- Risk level text -->
+            <div style="text-align:center;margin-top:var(--sp-5)">
+              <p style="font-size:0.5rem;font-family:'JetBrains Mono',monospace;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-muted);margin-bottom:var(--sp-2)">Diagnostic Signal</p>
+              <p id="riskLevelText" style="font-size:1.5rem;font-weight:800;font-family:'Outfit',sans-serif;letter-spacing:-0.04em;margin-bottom:var(--sp-2);line-height:1"></p>
+              <!-- riskLabelText: model's r.severity.reason — verbatim from backend -->
+              <p id="riskLabelText" style="font-size:0.75rem;color:var(--text-secondary);line-height:1.5;max-width:26ch;margin:0 auto"></p>
+              <!-- riskReason: hidden — content moved to riskLabelText -->
+              <p id="riskReason" style="display:none"></p>
+            </div>
+            <!-- Separator -->
+            <div style="height:1px;background:var(--border-subtle);margin:var(--sp-4) 0"></div>
+            <!-- Clinical disclaimer chip -->
+            <p style="font-size:0.5rem;color:var(--text-muted);text-align:center;font-family:'JetBrains Mono',monospace;letter-spacing:0.05em;text-transform:uppercase;line-height:1.7">Decision support only<br>Confirm with qualified radiologist</p>
+          </div>
+
+        </div>
+      </div>
+
+    </div><!-- end resultsSection -->
+
+  </main>
+</div><!-- end lr-main -->
+
+<!-- ── CLINICAL COPILOT ── -->
+<div id="copilotScrim" class="copilot-scrim" onclick="toggleChat()" aria-hidden="true"></div>
+<div id="chatPanel" class="chat-panel" role="dialog" aria-modal="true" aria-labelledby="copilotTitle" aria-hidden="true">
+
+  <!-- Header -->
+  <div class="copilot-head">
+    <div style="display:flex;align-items:center;gap:var(--sp-3);min-width:0">
+      <div class="copilot-mark">
+        <svg width="14" height="14" fill="none" stroke="#fff" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+        <span class="live-dot" aria-hidden="true"></span>
+      </div>
+      <div style="min-width:0">
+        <p id="copilotTitle" class="copilot-title" data-i18n="title">LuminaRay Clinical Assistant</p>
+        <p id="chatStatus" class="copilot-status" data-state="idle" aria-live="polite">
+          <span class="dot" aria-hidden="true"></span><span class="status-text" data-i18n="online">Online</span>
+        </p>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:2px">
+      <button class="copilot-iconbtn" onclick="clearChat()" data-i18n-title="newChat" title="New conversation" aria-label="New conversation">
+        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+      </button>
+      <button class="copilot-iconbtn" onclick="toggleChat()" data-i18n-title="close" title="Close" aria-label="Close assistant">
+        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Scan context strip (populated when a scan is loaded) -->
+  <div id="copilotContext" class="copilot-context" style="display:none">
+    <div style="flex:1;min-width:0">
+      <p class="ctx-label" data-i18n="reviewing">Reviewing scan</p>
+      <p id="ctxFinding" class="ctx-finding"></p>
+    </div>
+    <span id="ctxBadge" class="badge"></span>
+  </div>
+
+  <!-- Empty state -->
+  <div id="copilotEmpty" class="copilot-empty">
+    <div class="copilot-empty-orb" aria-hidden="true">
+      <svg width="26" height="26" fill="none" stroke="#fff" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+    </div>
+    <h3 id="emptyTitle" data-i18n="emptyTitle">Hello! I'm LuminaRay Clinical Assistant</h3>
+    <p id="emptyBody" data-i18n="emptyBody">I can help you understand X-ray findings, explain medical concepts, answer radiology questions, assist with clinical reports, and also answer general questions about science, technology, programming, education, and everyday topics.</p>
+    <div id="copilotSuggest" class="copilot-suggest"></div>
+  </div>
+
+  <!-- Message log -->
+  <div id="chatMessages" class="copilot-log" role="log" aria-live="polite" aria-relevant="additions text" aria-label="Conversation" style="display:none"></div>
+
+  <!-- Contextual quick actions -->
+  <div id="copilotActions" class="copilot-actions"></div>
+
+  <!-- Composer -->
+  <div class="copilot-composer">
+    <div class="composer-shell">
+      <textarea id="chatInput" class="composer-input" rows="1"
+        data-i18n-ph="placeholder" placeholder="Message LuminaRay Clinical Assistant…"
+        aria-label="Message LuminaRay Clinical Assistant"></textarea>
+      <button id="sendBtn" class="composer-send" onclick="onComposerSubmit()" aria-label="Send message">
+        <svg id="sendIcon" width="15" height="15" fill="none" stroke="#fff" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M13 6l6 6-6 6"/></svg>
+        <svg id="stopIcon" width="13" height="13" fill="#fff" viewBox="0 0 24 24" style="display:none"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+      </button>
+    </div>
+    <div class="composer-hint">
+      <span id="composerErr" class="err"></span>
+      <span data-i18n="hint" style="margin-inline-start:auto">Enter ↵ to send · Shift+Enter for newline</span>
+    </div>
+  </div>
+</div>
+
+<script src="shared.js"></script>
+<script>
+if (!requireAuth()) throw new Error('unauth');
+initSidebar('analysis');
+tryRestoreSession();
+
+// ── STATE ──
+let selectedFile    = null;
+let analysisResult  = null;
+let chatHistory     = [];
+let _abortCtrl      = null;
+let _aborted        = false;
+
+function handleFile(file) {
+  if (!file) return;
+  const isDicom = file.name.toLowerCase().endsWith('.dcm') || file.type === 'application/dicom';
+  if (!isDicom && !file.type.match(/image\/(jpeg|png)/)) {
+    const errEl = document.getElementById('uploadError');
+    errEl.textContent = 'Unsupported format. Please upload a JPEG, PNG, or DICOM (.dcm) file.';
+    errEl.style.display = 'block';
+    return;
+  }
+  if (file.size > 15 * 1024 * 1024) {
+    const errEl = document.getElementById('uploadError');
+    errEl.textContent = 'File is too large. Maximum allowed size is 15 MB.';
+    errEl.style.display = 'block';
+    return;
+  }
+  document.getElementById('uploadError').style.display = 'none';
+  selectedFile = file;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    document.getElementById('previewImg').src = e.target.result;
+    document.getElementById('previewName').textContent = file.name + ' · ' + (file.size / 1024).toFixed(0) + ' KB';
+    document.getElementById('dropDefault').classList.add('hidden');
+    document.getElementById('dropPreview').classList.remove('hidden');
+    document.getElementById('analyzeBtn').disabled = false;
+  };
+  reader.readAsDataURL(file);
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropZone').classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) handleFile(file);
+}
+
+// ── PIPELINE ──
+const PIPELINE_STEPS = [
+  { label: 'Uploading',        desc: 'Sending image to server',              duration: 0    },
+  { label: 'Preprocessing',   desc: 'Server normalizing image data',         duration: 700  },
+  { label: 'Running AI Model',desc: 'DenseNet-121 inference + Grad-CAM++',  duration: 0    },
+  { label: 'Generating Report',desc: 'Composing clinical narrative',         duration: 500  },
+];
+
+function buildPipeline() {
+  const container = document.getElementById('pipelineSteps');
+  container.innerHTML = PIPELINE_STEPS.map((s, i) => `
+    <div id="step${i}" class="step step-pending flex items-center gap-4">
+      <div class="step-icon" id="stepIcon${i}">
+        <svg id="stepPendingSvg${i}" width="16" height="16" style="color:var(--text-muted)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-width="2"/></svg>
+        <svg id="stepSpinner${i}" width="16" height="16" style="display:none;color:var(--cyan)" class="spin-fast" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+        <svg id="stepDone${i}" width="16" height="16" style="display:none;color:var(--success)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+      </div>
+      <div style="flex:1">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+          <p id="stepLabel${i}" style="font-size:0.875rem;font-weight:500;color:var(--text-tertiary)">${s.label}</p>
+          <p id="stepPct${i}" style="font-size:0.6875rem;color:var(--text-muted);font-family:'JetBrains Mono',monospace">0%</p>
+        </div>
+        <div class="progress-bar"><div id="stepBar${i}" class="progress-fill" style="width:0%"></div></div>
+        <p id="stepDesc${i}" style="font-size:0.6875rem;color:var(--text-muted);margin-top:4px;font-family:'JetBrains Mono',monospace">${s.desc}</p>
+      </div>
+    </div>`).join('');
+}
+
+function setStepActive(i) {
+  document.getElementById(`step${i}`).className = 'step step-active flex items-center gap-4';
+  document.getElementById(`stepIcon${i}`).style.background = 'rgba(0,168,204,0.08)';
+  document.getElementById(`stepIcon${i}`).style.borderColor = 'var(--cyan)';
+  document.getElementById(`stepPendingSvg${i}`).style.display = 'none';
+  document.getElementById(`stepSpinner${i}`).style.display = '';
+  document.getElementById(`stepLabel${i}`).style.color = 'var(--text-primary)';
+}
+
+function setStepDone(i) {
+  document.getElementById(`step${i}`).className = 'step step-done flex items-center gap-4';
+  document.getElementById(`stepIcon${i}`).style.background = 'var(--success-dim)';
+  document.getElementById(`stepIcon${i}`).style.borderColor = 'var(--success)';
+  document.getElementById(`stepSpinner${i}`).style.display = 'none';
+  document.getElementById(`stepDone${i}`).style.display = '';
+  document.getElementById(`stepPct${i}`).textContent = '100%';
+  document.getElementById(`stepBar${i}`).style.width = '100%';
+}
+
+async function animateBar(stepIdx, durationMs) {
+  return new Promise(resolve => {
+    const bar = document.getElementById(`stepBar${stepIdx}`);
+    const pct = document.getElementById(`stepPct${stepIdx}`);
+    let p = 0;
+    const step = 50 / durationMs * 16;
+    const interval = setInterval(() => {
+      p = Math.min(p + step, 95);
+      bar.style.width = p + '%';
+      pct.textContent = Math.round(p) + '%';
+      if (p >= 95) { clearInterval(interval); resolve(); }
+    }, 16);
+    setTimeout(() => { clearInterval(interval); resolve(); }, durationMs);
+  });
+}
+
+async function startAnalysis() {
+  if (!selectedFile) { showToast('Please select an X-ray image first.', 'warning'); return; }
+
+  document.getElementById('uploadError').style.display = 'none';
+  document.getElementById('uploadSection').classList.add('hidden');
+  document.getElementById('resultsSection').classList.add('hidden');
+  document.getElementById('pipelineError').style.display = 'none';
+  document.getElementById('cancelBtn').style.display = '';
+  document.getElementById('pipelineSection').classList.remove('hidden');
+  buildPipeline();
+  _aborted = false;
+  _abortCtrl = new AbortController();
+
+  const formData = new FormData();
+  formData.append('file', selectedFile);
+  formData.append('age',    document.getElementById('patAge').value || 'N/A');
+  formData.append('gender', document.getElementById('patGender').value);
+  const patId = (document.getElementById('patId')?.value || '').trim();
+  if (patId) formData.append('patient_id', patId);
+
+  setStepActive(0);
+
+  let _onUploadSent;
+  const uploadSentPromise = new Promise(res => { _onUploadSent = res; });
+
+  const analysisPromise = _xhrAnalyze(formData, _abortCtrl.signal, _onUploadSent);
+
+  uploadSentPromise.then(async () => {
+    if (_aborted) return;
+    setStepDone(0);
+    setStepActive(1);
+    await animateBar(1, PIPELINE_STEPS[1].duration);
+    if (_aborted) return;
+    setStepDone(1);
+    setStepActive(2);
+  });
+
+  let result;
+  try {
+    result = await analysisPromise;
+  } catch (err) {
+    if (_aborted || err.name === 'AbortError') { _handleAbort(); return; }
+    document.getElementById('cancelBtn').style.display = 'none';
+    _showPipelineError(err.message || 'Analysis failed. Please try again.');
+    return;
+  }
+
+  if (_aborted) { _handleAbort(); return; }
+  setStepDone(2);
+  setStepActive(3);
+  await animateBar(3, PIPELINE_STEPS[3].duration);
+  setStepDone(3);
+
+  analysisResult = result;
+  chatHistory = [];
+  _saveAnalysisSession(result);
+
+  document.getElementById('cancelBtn').style.display = 'none';
+  await new Promise(r => setTimeout(r, 280));
+  document.getElementById('pipelineSection').classList.add('hidden');
+  renderResults(result);
+}
+
+function _xhrAnalyze(formData, signal, onUploadSent) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const bar  = document.getElementById('stepBar0');
+    const pct  = document.getElementById('stepPct0');
+    const desc = document.getElementById('stepDesc0');
+    const t0   = Date.now();
+
+    xhr.upload.onprogress = (e) => {
+      if (!e.lengthComputable) return;
+      const frac = e.loaded / e.total;
+      const pctVal = Math.round(frac * 100);
+      bar.style.width = pctVal + '%';
+      pct.textContent = pctVal + '%';
+      const elapsed = (Date.now() - t0) / 1000 || 0.001;
+      const speed   = e.loaded / elapsed;
+      const eta     = speed > 0 ? (e.total - e.loaded) / speed : 0;
+      const loadedM = (e.loaded / 1048576).toFixed(1);
+      const totalM  = (e.total  / 1048576).toFixed(1);
+      const speedK  = (speed    / 1024).toFixed(0);
+      if (desc) desc.textContent = isFinite(eta) && eta > 1
+        ? `${loadedM} / ${totalM} MB · ${speedK} KB/s · ${Math.ceil(eta)}s remaining`
+        : `${loadedM} / ${totalM} MB transferred`;
+    };
+
+    xhr.upload.onload = () => {
+      bar.style.width = '100%';
+      pct.textContent = '100%';
+      if (desc) desc.textContent = 'Upload complete — server processing';
+      onUploadSent();
+    };
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try { resolve(JSON.parse(xhr.responseText)); }
+        catch { reject(new Error('Invalid response from server.')); }
+      } else {
+        try {
+          const body = JSON.parse(xhr.responseText);
+          reject(new Error(body.detail || `Server error ${xhr.status}`));
+        } catch {
+          reject(new Error(`Server error ${xhr.status}`));
+        }
+      }
+    };
+
+    xhr.onerror   = () => reject(new Error('Network error. Check your connection.'));
+    xhr.ontimeout = () => reject(new Error('Request timed out after 3 minutes.'));
+    xhr.onabort   = () => { const e = new Error('Cancelled'); e.name = 'AbortError'; reject(e); };
+
+    signal.addEventListener('abort', () => xhr.abort(), { once: true });
+
+    xhr.timeout = 180000;
+    xhr.open('POST', `${API}/analyze`);
+    xhr.setRequestHeader('Authorization', `Bearer ${getToken()}`);
+    xhr.send(formData);
+  });
+}
+
+function cancelAnalysis() {
+  _aborted = true;
+  if (_abortCtrl) { _abortCtrl.abort(); _abortCtrl = null; }
+}
+
+function _handleAbort() {
+  document.getElementById('cancelBtn').style.display = 'none';
+  document.getElementById('pipelineSection').classList.add('hidden');
+  if (analysisResult) {
+    document.getElementById('resultsSection').classList.remove('hidden');
+    showToast('Analysis cancelled. Previous results preserved.', 'warning');
+  } else {
+    document.getElementById('uploadSection').classList.remove('hidden');
+    const errEl = document.getElementById('uploadError');
+    errEl.style.cssText = 'display:block;border-radius:var(--r-md);padding:0.75rem var(--sp-4);font-size:0.875rem;margin-bottom:var(--sp-4);background:var(--warning-dim);border:1px solid rgba(217,119,6,0.28);color:var(--warning)';
+    errEl.textContent = 'Analysis cancelled. Your image is still selected — press Analyze to try again.';
+  }
+}
+
+function _showPipelineError(msg) {
+  document.getElementById('pipelineErrMsg').textContent = msg;
+  document.getElementById('pipelineError').style.display = 'flex';
+}
+
+function retryAnalysis() {
+  document.getElementById('pipelineError').style.display = 'none';
+  startAnalysis();
+}
+
+function cancelToUpload() {
+  document.getElementById('pipelineSection').classList.add('hidden');
+  document.getElementById('uploadSection').classList.remove('hidden');
+  document.getElementById('pipelineError').style.display = 'none';
+}
+
+// ── SESSION CONTINUITY ──
+function _saveAnalysisSession(data) {
+  try { sessionStorage.setItem('lr_analysis', JSON.stringify(data)); } catch {}
+}
+
+function _chatKey() { return 'lr_copilot_' + (analysisResult?.uid || 'general'); }
+
+function _saveChatSession() {
+  try {
+    if (chatHistory.length) localStorage.setItem(_chatKey(), JSON.stringify(chatHistory));
+    else localStorage.removeItem(_chatKey());
+  } catch {}
+}
+
+function tryRestoreSession() {
+  try {
+    const saved = sessionStorage.getItem('lr_analysis');
+    if (!saved) return;
+    const data = JSON.parse(saved);
+    if (!data?.uid) return;
+    window._sessionData = data;
+    document.getElementById('sessionBanner').style.display = 'flex';
+  } catch {}
+}
+
+function restoreSession() {
+  const data = window._sessionData;
+  if (!data) return;
+  document.getElementById('sessionBanner').style.display = 'none';
+  analysisResult = data;
+  chatHistory = [];
+  renderResults(data);
+}
+
+function clearSession() {
+  try { sessionStorage.removeItem('lr_analysis'); } catch {}
+  window._sessionData = null;
+  document.getElementById('sessionBanner').style.display = 'none';
+}
+
+function _loadChatHistory() {
+  try {
+    const saved = localStorage.getItem(_chatKey());
+    if (!saved) return [];
+    const h = JSON.parse(saved);
+    return Array.isArray(h) ? h : [];
+  } catch { return []; }
+}
+
+// ── RENDER RESULTS ──
+const RISK_CONFIG = {
+  'Routine':          { color:'#4D9FFF', bg:'rgba(77,159,255,0.12)',  angle:-85, label:'Routine — No Acute Cardiopulmonary Findings' },
+  'Low':              { color:'#20D4A8', bg:'rgba(32,212,168,0.12)',  angle:-51, label:'Low — Incidental Finding; Routine Follow-Up' },
+  'Moderate':         { color:'#F5B942', bg:'rgba(245,185,66,0.12)',  angle:-17, label:'Moderate — Specialist Review Within 1–2 Weeks' },
+  'Moderate to High': { color:'#F07832', bg:'rgba(240,120,50,0.12)',  angle:17,  label:'Moderate to High — Prompt Review Within 24–48 Hours' },
+  'High':             { color:'#F04545', bg:'rgba(240,69,69,0.12)',   angle:51,  label:'High — Urgent: Same-Day Physician Assessment Required' },
+  'Critical':         { color:'#C8203A', bg:'rgba(200,32,58,0.15)',   angle:85,  label:'CRITICAL — Immediately Life-Threatening: Emergency Care Now' },
+};
+
+function renderResults(r) {
+  document.getElementById('resultsSection').classList.remove('hidden');
+
+  const risk = r.severity?.level || 'Routine';
+  const cfg  = RISK_CONFIG[risk] || RISK_CONFIG['Routine'];
+  // Log the exact value the backend returned, then derive a robust normal check.
+  console.log('[LuminaRay] backend disease_en =', JSON.stringify(r.disease_en));
+  const finding = r.disease_en || 'No Finding';
+  const isNormal = isNoFinding(r.disease_en);
+
+  document.getElementById('diagName').textContent = finding;
+  document.getElementById('diagAr').textContent = r.disease_ar || '';
+  document.getElementById('diagIcon').style.background = cfg.bg;
+  const badge = document.getElementById('riskBadge');
+  badge.textContent = risk;
+  badge.className = 'badge ' + (RISK_MAP[risk]?.cls || 'badge-routine');
+
+  setTimeout(() => {
+    document.getElementById('gaugeNeedle').style.transform = `translateX(-50%) rotate(${cfg.angle}deg)`;
+    document.getElementById('riskLevelText').textContent = risk;
+    document.getElementById('riskLevelText').style.color = cfg.color;
+    // riskLabelText shows model's own reason — not a frontend-written label
+    const reasonEl = document.getElementById('riskReason');
+    const reason = r.severity?.reason || '';
+    document.getElementById('riskLabelText').textContent = reason;
+    if (reasonEl) { reasonEl.style.display = 'none'; } // reason now shown in riskLabelText
+  }, 400);
+
+  window._gradcamMulti = r.gradcam_multi || [];
+  document.getElementById('mainImg').src = r.original || '';
+
+  const gcSel     = document.getElementById('gradcamSelector');
+  const gcBtns    = document.getElementById('gradcamBtns');
+  const tabOrig   = document.getElementById('tabOrig');
+  const tabHeat   = document.getElementById('tabHeat');
+  const tabOver   = document.getElementById('tabOver');
+  const infoChip  = document.querySelector('.pacs-info-chip');
+  const normalCard = document.getElementById('normalStatus');
+  const pacsCanvas = document.querySelector('.pacs-canvas');
+
+  // Reset: Original is always the active tab on a fresh result.
+  document.querySelectorAll('.img-tab').forEach(t => t.classList.remove('active'));
+  tabOrig.classList.add('active');
+  gcSel.classList.add('hidden');
+  gcBtns.innerHTML = '';
+
+  if (isNormal) {
+    // ── "No Finding": display ONLY the original X-ray. ──
+    // No heatmap, no overlay, no Grad-CAM finding buttons are shown.
+    window._imgs = { original: r.original };
+    tabHeat.style.display = 'none';
+    tabOver.style.display = 'none';
+    if (infoChip) infoChip.style.display = 'none';
+    if (pacsCanvas) pacsCanvas.classList.add('is-normal');
+    normalCard.classList.remove('hidden');
+  } else {
+    // ── Pathology case: full explainability available (unchanged behaviour). ──
+    window._imgs = { original: r.original, heatmap: r.heatmap, overlay: r.overlay };
+    tabHeat.style.display = '';
+    tabOver.style.display = '';
+    if (infoChip) infoChip.style.display = '';
+    if (pacsCanvas) pacsCanvas.classList.remove('is-normal');
+    normalCard.classList.add('hidden');
+    if (r.gradcam_multi && r.gradcam_multi.length > 1) {
+      gcSel.classList.remove('hidden');
+      gcBtns.innerHTML = r.gradcam_multi.map((g, i) => `
+        <button style="padding:0.25rem 0.625rem;border-radius:var(--r-md);font-size:0.75rem;font-weight:500;cursor:pointer;border:1px solid var(--border-default);transition:background var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out);display:inline-flex;align-items:center;gap:4px;${i===0?'background:var(--cyan-dim);color:var(--cyan);border-color:var(--border-accent)':'background:var(--bg-elevated);color:var(--text-tertiary)'}"
+          onclick="selectGradCAM(${i}, this)">
+          ${escapeHtml(g.disease)}
+          <span style="font-family:'JetBrains Mono',monospace;font-size:0.625rem;opacity:0.75">${g.prob}%</span>
+          ${g.suppressed ? '<span style="font-size:0.6rem;opacity:0.6">(low conf.)</span>' : ''}
+        </button>`).join('');
+    }
+  }
+
+  renderReport(r.narrative || '');
+
+  setTimeout(() => { document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 100);
+
+  initChat();
+}
+
+function switchImg(type, btn) {
+  document.querySelectorAll('.img-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  const img = document.getElementById('mainImg');
+  img.style.opacity = '0';
+  setTimeout(() => {
+    const src = window._imgs?.[type];
+    if (src) { img.src = src; img.style.opacity = '1'; }
+    else { showToast('Image not available.', 'warning'); img.style.opacity = '1'; }
+  }, 200);
+}
+
+function selectGradCAM(idx, btn) {
+  document.querySelectorAll('#gradcamBtns button').forEach(b => {
+    b.style.color = 'var(--text-tertiary)';
+    b.style.background = 'var(--bg-elevated)';
+    b.style.borderColor = 'var(--border-default)';
+  });
+  btn.style.color = 'var(--cyan)';
+  btn.style.background = 'var(--cyan-dim)';
+  btn.style.borderColor = 'var(--border-accent)';
+  const g = window._gradcamMulti[idx];
+  if (g && g.overlay) {
+    window._imgs.overlay = g.overlay;
+    window._imgs.heatmap = g.heatmap || g.overlay;
+    const activeTab = document.querySelector('.img-tab.active');
+    const type = activeTab?.id === 'tabHeat' ? 'heatmap' : activeTab?.id === 'tabOver' ? 'overlay' : 'original';
+    const img = document.getElementById('mainImg');
+    img.style.opacity = '0';
+    setTimeout(() => { img.src = window._imgs[type] || window._imgs.original; img.style.opacity = '1'; }, 200);
+  }
+}
+
+function renderReport(narrative) {
+  const container = document.getElementById('reportSections');
+  if (!narrative) { container.innerHTML = '<p style="color:var(--text-tertiary);font-size:0.875rem">Report unavailable.</p>'; return; }
+
+  const cs = getComputedStyle(document.documentElement);
+  const sectionDefs = [
+    { key: 'FINDINGS',        cssVar:'--cyan',    icon:'<svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>' },
+    { key: 'IMPRESSION',      cssVar:'--blue',    icon:'<svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>' },
+    { key: 'RISK LEVEL',      cssVar:'--warning', icon:'<svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>' },
+    { key: 'RECOMMENDATIONS', cssVar:'--success', icon:'<svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>' },
+    { key: 'DISCLAIMER',      cssVar:'--text-muted', icon:'<svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>' },
+  ];
+
+  const html = sectionDefs.map((sec, i) => {
+    const text = extractSection(narrative, sec.key);
+    if (!text) return '';
+    const color = cs.getPropertyValue(sec.cssVar).trim() || '#00CFFF';
+    return `
+    <div class="report-section" style="animation-delay:${0.08 * i}s">
+      <div style="display:flex;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-2)">
+        <span style="color:${color};display:flex;align-items:center">${sec.icon}</span>
+        <h4 style="font-size:0.625rem;font-weight:700;letter-spacing:0.1em;color:${color};text-transform:uppercase;font-family:'JetBrains Mono',monospace">${sec.key}</h4>
+      </div>
+      <div style="border-radius:var(--r-lg);padding:var(--sp-4);font-size:0.875rem;color:var(--text-secondary);line-height:1.65;white-space:pre-line;background:var(--bg-elevated);border:1px solid var(--border-default)">
+        ${text.replace(/•\s/g, '<span style="color:var(--cyan)">•</span> ')}
+      </div>
+    </div>`;
+  }).join('');
+  container.innerHTML = html || `<pre style="font-size:0.75rem;color:var(--text-tertiary);white-space:pre-wrap;font-family:'JetBrains Mono',monospace;line-height:1.6">${escapeHtml(narrative)}</pre>`;
+}
+
+function extractSection(text, name) {
+  const re = new RegExp(`${name}\\s*\\n[─\\-]{4,}\\n([\\s\\S]*?)(?=\\n\\s{2,}[A-Z][A-Z &\\/]+\\s*\\n[─\\-]{4,}|[┌└─]{4,}|$)`, 'i');
+  const m = text.match(re);
+  return m ? m[1].trim() : '';
+}
+
+let reportVisible = true;
+function toggleReport() {
+  reportVisible = !reportVisible;
+  document.getElementById('reportContent').style.display = reportVisible ? '' : 'none';
+  document.getElementById('reportToggle').textContent = reportVisible ? 'Hide' : 'Show';
+}
+
+// ── PDF DOWNLOAD ──
+async function downloadPDF() {
+  if (!analysisResult?.uid) { showToast('No analysis to export.', 'warning'); return; }
+  showToast('Generating PDF…', 'info');
+  try {
+    const res = await fetch(`${API}/report/${analysisResult.uid}`, {
+      headers: { 'Authorization': `Bearer ${getToken()}` }
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      showToast(err.detail || 'PDF generation failed.', 'error');
+      return;
+    }
+    const blob = await res.blob();
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = `LuminaRay_${analysisResult.uid.slice(0, 8)}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('PDF downloaded!', 'success');
+  } catch {
+    showToast('Failed to download PDF.', 'error');
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════════
+//  CLINICAL COPILOT  —  streaming · persistent · contextual · a11y
+// ════════════════════════════════════════════════════════════════════════
+let chatOpen      = false;
+let _isSending    = false;
+let _streamCtrl   = null;       // AbortController for active stream
+let _chatTrigger  = null;       // element to restore focus to on close
+let _chatInited   = false;
+let _stickBottom  = true;       // auto-scroll only when user is at bottom
+const CARET = '<span class="stream-caret" aria-hidden="true"></span>';
+
+const els = {
+  panel:   () => document.getElementById('chatPanel'),
+  scrim:   () => document.getElementById('copilotScrim'),
+  log:     () => document.getElementById('chatMessages'),
+  empty:   () => document.getElementById('copilotEmpty'),
+  suggest: () => document.getElementById('copilotSuggest'),
+  actions: () => document.getElementById('copilotActions'),
+  context: () => document.getElementById('copilotContext'),
+  input:   () => document.getElementById('chatInput'),
+  status:  () => document.getElementById('chatStatus'),
+  err:     () => document.getElementById('composerErr'),
+};
+
+/* ── i18n ── */
+function curLang() {
+  try { return (JSON.parse(localStorage.getItem('lr_prefs') || '{}').language) === 'ar' ? 'ar' : 'en'; }
+  catch { return 'en'; }
+}
+const COPILOT_I18N = {
+  en: {
+    title:'LuminaRay Clinical Assistant', online:'Online', thinking:'Thinking…', reviewing_scan:'Reviewing scan…',
+    streaming:'Responding…', stopped:'Stopped', newChat:'New conversation', close:'Close',
+    reviewing:'Reviewing scan', placeholder:'Message LuminaRay Clinical Assistant…',
+    hint:'Enter ↵ to send · Shift+Enter for newline',
+    emptyTitle:"Hello! I'm LuminaRay Clinical Assistant",
+    emptyBody:'I can help you understand X-ray findings, explain medical concepts, answer radiology questions, assist with clinical reports, and also answer general questions about science, technology, programming, education, and everyday topics.',
+    emptyBodyScan:"I've reviewed this scan. Ask what the finding means, why the AI detected it, what the heatmap shows, or what to do next — or ask me anything else.",
+    errConn:'Connection error — please check the server is running.',
+    tooLong:'Message is too long (2000 character max).',
+    pdf:'Export PDF',
+  },
+  ar: {
+    title:'مساعد لومينا راي السريري', online:'متصل', thinking:'جارٍ التفكير…', reviewing_scan:'مراجعة الأشعة…',
+    streaming:'يكتب…', stopped:'تم الإيقاف', newChat:'محادثة جديدة', close:'إغلاق',
+    reviewing:'مراجعة الأشعة', placeholder:'اكتب رسالتك لمساعد لومينا راي السريري…',
+    hint:'Enter للإرسال · Shift+Enter لسطر جديد',
+    emptyTitle:'مرحبًا! أنا مساعد لومينا راي السريري',
+    emptyBody:'يمكنني مساعدتك في فهم نتائج الأشعة، وشرح المفاهيم الطبية، والإجابة عن أسئلة الأشعة، والمساعدة في التقارير السريرية، كما أجيب عن الأسئلة العامة في العلوم والتقنية والبرمجة والتعليم والحياة اليومية.',
+    emptyBodyScan:'لقد راجعت هذه الأشعة. اسأل عن معنى النتيجة، أو لماذا اكتشفها الذكاء الاصطناعي، أو ماذا تُظهر الخريطة الحرارية، أو الخطوات التالية — أو اسألني أي شيء آخر.',
+    errConn:'خطأ في الاتصال — تأكد من تشغيل الخادم.',
+    tooLong:'الرسالة طويلة جدًا (الحد الأقصى 2000 حرف).',
+    pdf:'تصدير PDF',
+  },
+};
+function cot() { return COPILOT_I18N[curLang()]; }
+
+function applyCopilotLang() {
+  const L = cot();
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n'); if (L[k]) el.textContent = L[k];
+  });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+    const k = el.getAttribute('data-i18n-ph'); if (L[k]) el.setAttribute('placeholder', L[k]);
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => {
+    const k = el.getAttribute('data-i18n-title'); if (L[k]) { el.title = L[k]; el.setAttribute('aria-label', L[k]); }
+  });
+  // status line default
+  setStatus('idle', L.online);
+}
+
+/* ── Contextual prompt sets ── */
+const SC_ICONS = {
+  spark:'<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.5 6.5L22 12l-6.5 2.5L13 21l-2.5-6.5L4 12l6.5-2.5L13 3z"/>',
+  info: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>',
+  alert:'<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 9v2m0 4h.01M5.07 19h13.86a2 2 0 001.74-3L13.74 4a2 2 0 00-3.48 0L3.33 16a2 2 0 001.74 3z"/>',
+  steps:'<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5l7 7-7 7"/>',
+  heat: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3"/>',
+  doc:  '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>',
+  shield:'<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>',
+  brain:'<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>',
+};
+function contextualPrompts() {
+  const f = analysisResult?.disease_en || '';
+  const isAbn = f && !isNoFinding(f);
+  const ar = curLang() === 'ar';
+  if (isAbn) {
+    // A scan with a detected condition exists — finding-oriented prompts.
+    return ar ? [
+      { icon:'info',  q:'اشرح هذه النتيجة' },
+      { icon:'doc',   q:'ماذا يعني هذا التشخيص؟' },
+      { icon:'brain', q:'لماذا اكتشف الذكاء الاصطناعي هذه الحالة؟' },
+      { icon:'heat',  q:'اشرح الخريطة الحرارية' },
+      { icon:'steps', q:'ما الذي يجب أن يفعله المريض بعد ذلك؟' },
+    ] : [
+      { icon:'info',  q:'Explain this finding' },
+      { icon:'doc',   q:'What does this diagnosis mean?' },
+      { icon:'brain', q:'Why did the AI detect this condition?' },
+      { icon:'heat',  q:'Explain the heatmap' },
+      { icon:'steps', q:'What should the patient do next?' },
+    ];
+  }
+  // No scan (or a normal result) — general educational prompts.
+  return ar ? [
+    { icon:'doc',    q:'ما هو تضخم القلب؟' },
+    { icon:'info',   q:'اشرح أشعة الصدر' },
+    { icon:'brain',  q:'كيف يكتشف الذكاء الاصطناعي الأمراض؟' },
+    { icon:'spark',  q:'اشرح تقنية Grad-CAM' },
+    { icon:'shield', q:'اسأل أي سؤال' },
+  ] : [
+    { icon:'doc',    q:'What is Cardiomegaly?' },
+    { icon:'info',   q:'Explain chest X-rays' },
+    { icon:'brain',  q:'How does AI detect diseases?' },
+    { icon:'spark',  q:'Explain Grad-CAM' },
+    { icon:'shield', q:'Ask any question' },
+  ];
+}
+
+/* ── Safe, block-level markdown renderer (escape-first) ── */
+function renderMd(src) {
+  if (!src) return '';
+  let text = String(src).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const blocks = [];
+  text = text.replace(/```[^\n]*\n?([\s\S]*?)```/g, (_, code) => {
+    blocks.push(`<pre><code>${code.replace(/\n+$/,'')}</code></pre>`);
+    return ` B${blocks.length - 1} `;
+  });
+  const inline = s => s
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*\*([^*]+)\*\*\*/g, '<strong><em>$1</em></strong>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  const splitRow = r => r.replace(/^\s*\|/,'').replace(/\|\s*$/,'').split('|').map(c => c.trim());
+
+  const lines = text.split('\n');
+  let html = '', i = 0;
+  while (i < lines.length) {
+    const ln = lines[i];
+    if (/^ B\d+ $/.test(ln.trim())) { html += ln.trim(); i++; continue; }
+    if (!ln.trim()) { i++; continue; }
+    let m;
+    if (m = ln.match(/^#{1,2}\s+(.*)/)) { html += `<h3>${inline(m[1])}</h3>`; i++; continue; }
+    if (m = ln.match(/^#{3,6}\s+(.*)/)) { html += `<h4>${inline(m[1])}</h4>`; i++; continue; }
+    if (/^(\s*[-*_]){3,}\s*$/.test(ln)) { html += '<hr>'; i++; continue; }
+    // table
+    if (ln.includes('|') && i + 1 < lines.length &&
+        /^[\s|:\-]+$/.test(lines[i + 1]) && lines[i + 1].includes('-')) {
+      const heads = splitRow(ln); i += 2; let body = '';
+      while (i < lines.length && lines[i].includes('|') && lines[i].trim()) {
+        body += '<tr>' + splitRow(lines[i]).map(c => `<td>${inline(c)}</td>`).join('') + '</tr>'; i++;
+      }
+      html += `<table><thead><tr>${heads.map(h => `<th>${inline(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>`;
+      continue;
+    }
+    if (/^\s*[-*•]\s+/.test(ln)) {
+      html += '<ul>';
+      while (i < lines.length && /^\s*[-*•]\s+/.test(lines[i])) {
+        html += `<li>${inline(lines[i].replace(/^\s*[-*•]\s+/, ''))}</li>`; i++;
+      }
+      html += '</ul>'; continue;
+    }
+    if (/^\s*\d+\.\s+/.test(ln)) {
+      html += '<ol>';
+      while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+        html += `<li>${inline(lines[i].replace(/^\s*\d+\.\s+/, ''))}</li>`; i++;
+      }
+      html += '</ol>'; continue;
+    }
+    const para = [ln]; i++;
+    while (i < lines.length && lines[i].trim() &&
+           !/^(\s*[-*•]\s+|\s*\d+\.\s+|#{1,6}\s+|(\s*[-*_]){3,}\s*$)/.test(lines[i]) &&
+           !/^ B\d+ $/.test(lines[i].trim())) {
+      para.push(lines[i]); i++;
+    }
+    html += `<p>${inline(para.join(' '))}</p>`;
+  }
+  return html.replace(/ B(\d+) /g, (_, n) => blocks[n]);
+}
+
+/* ── Message nodes ── */
+const AI_AVATAR = `<div class="chat-avatar" aria-hidden="true"><svg width="11" height="11" fill="none" stroke="#fff" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg></div>`;
+
+function _msgNode(role, innerHTML) {
+  const div = document.createElement('div');
+  div.className = 'chat-msg from-' + (role === 'user' ? 'user' : 'ai');
+  div.innerHTML = (role === 'user' ? '' : AI_AVATAR) + `<div class="chat-bubble">${innerHTML}</div>`;
+  return div;
+}
+function addMessage(role, rawText) {
+  const html = role === 'user'
+    ? escapeHtml(rawText).replace(/\n/g, '<br>')
+    : renderMd(rawText);
+  els.log().appendChild(_msgNode(role, html));
+  scrollToEnd(true);
+}
+function addStreamingBubble() {
+  const node = _msgNode('ai',
+    `<div class="chat-thinking"><div class="typing-dot"></div><div class="typing-dot" style="animation-delay:.15s"></div><div class="typing-dot" style="animation-delay:.3s"></div></div>`);
+  els.log().appendChild(node);
+  scrollToEnd(true);
+  return node.querySelector('.chat-bubble');
+}
+
+function scrollToEnd(force) {
+  const log = els.log();
+  if (force || _stickBottom) log.scrollTop = log.scrollHeight;
+}
+
+/* ── Status line ── */
+function setStatus(state, text) {
+  const s = els.status();
+  s.setAttribute('data-state', state);
+  s.querySelector('.status-text').textContent = text;
+}
+function setComposerErr(msg) { els.err().textContent = msg || ''; }
+
+/* ── Empty / log / actions visibility ── */
+function updateContextStrip() {
+  const f = analysisResult?.disease_en;
+  const ctx = els.context();
+  if (!f) { ctx.style.display = 'none'; return; }
+  ctx.style.display = 'flex';
+  const ar = curLang() === 'ar';
+  document.getElementById('ctxFinding').textContent = ar ? (analysisResult?.disease_ar || f) : f;
+  const risk = analysisResult?.severity?.level || 'Routine';
+  const badge = document.getElementById('ctxBadge');
+  badge.textContent = risk;
+  badge.className = 'badge ' + (RISK_MAP[risk]?.cls || 'badge-routine');
+}
+
+function renderSuggestions() {
+  const L = cot();
+  document.getElementById('emptyTitle').textContent = L.emptyTitle;
+  document.getElementById('emptyBody').textContent =
+    analysisResult?.disease_en ? L.emptyBodyScan : L.emptyBody;
+  els.suggest().innerHTML = contextualPrompts().map(p => `
+    <button class="suggest-card" onclick="askCopilot(${escapeHtml(JSON.stringify(p.q))})">
+      <span class="sc-icon"><svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24">${SC_ICONS[p.icon] || SC_ICONS.info}</svg></span>
+      <span class="sc-text">${escapeHtml(p.q)}</span>
+    </button>`).join('');
+}
+
+function renderActions() {
+  // compact contextual chips above the composer (shown once a conversation exists)
+  if (!chatHistory.length) { els.actions().innerHTML = ''; return; }
+  const L = cot();
+  const chips = contextualPrompts().slice(0, 3).map(p => `
+    <button class="action-chip" onclick="askCopilot(${escapeHtml(JSON.stringify(p.q))})">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">${SC_ICONS[p.icon] || SC_ICONS.info}</svg>${escapeHtml(p.q.length > 26 ? p.q.slice(0, 24) + '…' : p.q)}
+    </button>`);
+  if (analysisResult) chips.push(`
+    <button class="action-chip" onclick="downloadPDF()">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>${escapeHtml(L.pdf)}
+    </button>`);
+  els.actions().innerHTML = chips.join('');
+}
+
+function showEmptyState() {
+  els.empty().style.display = 'flex';
+  els.log().style.display = 'none';
+  renderSuggestions();
+  renderActions();
+}
+function showConversation() {
+  els.empty().style.display = 'none';
+  els.log().style.display = 'flex';
+  renderActions();
+}
+
+/* ── Init / restore ── */
+function initChat() {
+  applyCopilotLang();
+  updateContextStrip();
+  chatHistory = _loadChatHistory();
+  els.log().innerHTML = '';
+  if (chatHistory.length) {
+    chatHistory.forEach(m => addMessage(m.role === 'user' ? 'user' : 'ai', m.content));
+    showConversation();
+  } else {
+    showEmptyState();
+  }
+  _chatInited = true;
+}
+
+function clearChat() {
+  if (_streamCtrl) { _streamCtrl.abort(); }
+  chatHistory = [];
+  _saveChatSession();
+  els.log().innerHTML = '';
+  showEmptyState();
+  focusInput();
+}
+
+/* ── Open / close + a11y ── */
+function focusInput() {
+  setTimeout(() => { try { els.input().focus(); } catch {} }, 60);
+}
+function openChat() {
+  if (chatOpen) return;
+  _chatTrigger = document.activeElement;
+  if (!_chatInited) initChat();
+  chatOpen = true;
+  els.panel().classList.add('open');
+  els.panel().setAttribute('aria-hidden', 'false');
+  els.scrim().classList.add('open');
+  document.addEventListener('keydown', _onCopilotKey, true);
+  setTimeout(() => { els.input().focus(); scrollToEnd(true); }, 360);
+}
+function closeChat() {
+  if (!chatOpen) return;
+  chatOpen = false;
+  els.panel().classList.remove('open');
+  els.panel().setAttribute('aria-hidden', 'true');
+  els.scrim().classList.remove('open');
+  document.removeEventListener('keydown', _onCopilotKey, true);
+  try { _chatTrigger?.focus(); } catch {}
+}
+function toggleChat() { chatOpen ? closeChat() : openChat(); }
+
+function _onCopilotKey(e) {
+  if (e.key === 'Escape') { e.preventDefault(); closeChat(); return; }
+  if (e.key !== 'Tab') return;
+  const f = els.panel().querySelectorAll('button, textarea, [href], input, [tabindex]:not([tabindex="-1"])');
+  const list = Array.from(f).filter(el => !el.disabled && el.offsetParent !== null);
+  if (!list.length) return;
+  const first = list[0], last = list[list.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+}
+
+/* ── Composer ── */
+function autoGrow() {
+  const t = els.input();
+  t.style.height = 'auto';
+  t.style.height = Math.min(t.scrollHeight, 120) + 'px';
+}
+function onComposerKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); onComposerSubmit(); }
+}
+function onComposerSubmit() {
+  const t = els.input();
+  const msg = t.value.trim();
+  if (!msg) return;
+  if (msg.length > 2000) { setComposerErr(cot().tooLong); return; }
+  t.value = ''; autoGrow();
+  sendMessage(msg);
+}
+function askCopilot(text) {
+  if (_isSending) return;
+  sendMessage(text);
+}
+
+function setSendMode(mode) {
+  const sendIcon = document.getElementById('sendIcon');
+  const stopIcon = document.getElementById('stopIcon');
+  const btn = document.getElementById('sendBtn');
+  if (mode === 'stop') {
+    btn.classList.add('composer-stop');
+    btn.setAttribute('aria-label', 'Stop generating');
+    btn.setAttribute('onclick', 'stopStream()');
+    sendIcon.style.display = 'none'; stopIcon.style.display = '';
+  } else {
+    btn.classList.remove('composer-stop');
+    btn.setAttribute('aria-label', 'Send message');
+    btn.setAttribute('onclick', 'onComposerSubmit()');
+    sendIcon.style.display = ''; stopIcon.style.display = 'none';
+  }
+}
+function stopStream() { if (_streamCtrl) _streamCtrl.abort(); }
+
+/* ── Streaming send ── */
+async function sendMessage(text) {
+  if (_isSending) return;
+  text = text.trim();
+  if (!text) return;
+
+  setComposerErr('');
+  showConversation();
+  _isSending = true;
+  setSendMode('stop');
+  setStatus('busy', analysisResult ? cot().reviewing_scan : cot().thinking);
+
+  addMessage('user', text);
+  chatHistory.push({ role: 'user', content: text });
+  _saveChatSession();
+
+  const bubble = addStreamingBubble();
+  let acc = '', firstToken = true;
+  _streamCtrl = new AbortController();
+
+  try {
+    const res = await fetch(`${API}/chat/stream`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getToken()}` },
+      body: JSON.stringify({
+        message: text,
+        analysis_id: analysisResult?.uid || null,
+        history: chatHistory.slice(-10),
+      }),
+      signal: _streamCtrl.signal,
+    });
+
+    if (res.status === 401) { logout(); return; }
+    if (!res.ok || !res.body) throw new Error('stream failed: ' + res.status);
+
+    setStatus('busy', cot().streaming);
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const frames = buf.split('\n\n');
+      buf = frames.pop();
+      for (const f of frames) {
+        const line = f.trim();
+        if (!line.startsWith('data:')) continue;
+        let obj; try { obj = JSON.parse(line.slice(5).trim()); } catch { continue; }
+        if (obj.delta) {
+          if (firstToken) { firstToken = false; bubble.innerHTML = ''; }
+          acc += obj.delta;
+          bubble.innerHTML = renderMd(acc) + CARET;
+          scrollToEnd();
+        }
+        if (obj.error && !acc) { acc = '_' + obj.error + '_'; bubble.innerHTML = renderMd(acc); }
+      }
+    }
+    bubble.innerHTML = renderMd(acc) || `<span style="color:var(--text-muted)">…</span>`;
+    if (acc) { chatHistory.push({ role: 'assistant', content: acc }); _saveChatSession(); }
+  } catch (e) {
+    if (e.name === 'AbortError') {
+      bubble.innerHTML = acc ? renderMd(acc) : `<span style="color:var(--text-muted)">${escapeHtml(cot().stopped)}</span>`;
+      if (acc) { chatHistory.push({ role: 'assistant', content: acc }); _saveChatSession(); }
+    } else {
+      bubble.innerHTML = `<span style="color:var(--danger)">${escapeHtml(cot().errConn)}</span>`;
+    }
+  } finally {
+    _isSending = false;
+    _streamCtrl = null;
+    setSendMode('send');
+    setStatus('idle', cot().online);
+    renderActions();
+    focusInput();
+  }
+}
+
+/* ── Wire composer events + track scroll position ── */
+onReady(() => {
+  const t = els.input();
+  if (t) { t.addEventListener('input', autoGrow); t.addEventListener('keydown', onComposerKey); }
+  const log = els.log();
+  if (log) log.addEventListener('scroll', () => {
+    _stickBottom = (log.scrollHeight - log.scrollTop - log.clientHeight) < 48;
+  });
+  applyCopilotLang();
+});
+</script>
+
+<!-- Scan portal magnetic / parallax microinteraction (cosmetic only) -->
+<script>
+(function initScanPortalMagnet() {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) return;
+  const portal = document.getElementById('dropZone');
+  const stage  = portal && portal.closest('.scan-stage');
+  if (!portal || !stage) return;
+
+  let raf = null, tx = 0, ty = 0;
+  function apply() {
+    portal.style.setProperty('--px', tx.toFixed(2) + 'px');
+    portal.style.setProperty('--py', ty.toFixed(2) + 'px');
+    raf = null;
+  }
+  stage.addEventListener('pointermove', (e) => {
+    const r = portal.getBoundingClientRect();
+    const dx = (e.clientX - (r.left + r.width / 2)) / r.width;
+    const dy = (e.clientY - (r.top + r.height / 2)) / r.height;
+    tx = Math.max(-1, Math.min(1, dx)) * 16;
+    ty = Math.max(-1, Math.min(1, dy)) * 16;
+    if (!raf) raf = requestAnimationFrame(apply);
+  });
+  stage.addEventListener('pointerleave', () => {
+    tx = 0; ty = 0;
+    if (!raf) raf = requestAnimationFrame(apply);
+  });
+})();
+</script>
+<!-- ════ CAMERA CAPTURE MODAL ════ -->
+<div id="cameraModal" class="cam-modal" data-cam-state="loading" role="dialog" aria-modal="true" aria-label="Capture X-ray with camera">
+  <div class="cam-head">
+    <div class="cam-title"><span class="dot"></span>Capture X-Ray</div>
+    <button class="cam-x" type="button" onclick="closeCamera()" aria-label="Close camera">
+      <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+    </button>
+  </div>
+
+  <div class="cam-stage">
+    <video id="camVideo" playsinline autoplay muted></video>
+    <img id="camReviewImg" alt="Captured X-ray preview"/>
+
+    <!-- Framing guide -->
+    <div class="cam-guide" aria-hidden="true">
+      <div class="cam-frame">
+        <span class="cam-corner tl"></span><span class="cam-corner tr"></span>
+        <span class="cam-corner bl"></span><span class="cam-corner br"></span>
+        <div class="cam-scanline"></div>
+      </div>
+      <div class="cam-hintwrap">
+        <p class="cam-hint">Align the chest X-ray inside the frame for best AI accuracy.</p>
+        <div class="cam-guides">
+          <span class="cam-guide-chip"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V6a2 2 0 012-2h2M4 16v2a2 2 0 002 2h2m8-16h2a2 2 0 012 2v2m-4 12h2a2 2 0 002-2v-2M9 12h6"/></svg>Center it</span>
+          <span class="cam-guide-chip"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.36 6.36l-.7-.7M6.34 6.34l-.7-.7m12.72 0l-.7.7M6.34 17.66l-.7.7M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>Avoid shadows</span>
+          <span class="cam-guide-chip"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.5 3l-8 9h6l-1 6 8-9h-6l1-6z"/></svg>Avoid reflections</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div class="cam-overlay cam-overlay-loading">
+      <div class="cam-spinner"></div>
+      <p>Starting camera…</p>
+    </div>
+
+    <!-- Error / unsupported -->
+    <div class="cam-overlay cam-overlay-error">
+      <div class="cam-err-icon"><svg width="22" height="22" fill="none" stroke="#F08080" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86a2 2 0 001.74-3L13.74 4a2 2 0 00-3.48 0L3.33 16a2 2 0 001.74 3z"/></svg></div>
+      <h4>Camera unavailable</h4>
+      <p id="camErrMsg">Could not start the camera.</p>
+      <div style="display:flex;gap:0.75rem;margin-top:0.5rem;flex-wrap:wrap;justify-content:center">
+        <button class="cam-btn" type="button" onclick="retryCamera()">Try Again</button>
+        <button class="cam-btn cam-btn-primary" type="button" onclick="closeCamera();document.getElementById('fileInput').click()">Upload File Instead</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="cam-foot">
+    <div class="cam-foot-live">
+      <button class="cam-shutter" type="button" onclick="capturePhoto()" aria-label="Capture photo"></button>
+    </div>
+    <div class="cam-foot-review">
+      <button class="cam-btn" type="button" onclick="retakePhoto()">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        Retake
+      </button>
+      <button class="cam-btn cam-btn-primary" type="button" onclick="useCapturedPhoto()">
+        Continue to Analysis
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <canvas id="camCanvas" style="display:none"></canvas>
+</div>
+
+<script>
+/* ════ CAMERA CAPTURE — feeds the existing handleFile() pipeline ════ */
+let _camStream = null, _capturedBlob = null, _camReviewURL = null;
+
+function _setCamState(s) { document.getElementById('cameraModal').setAttribute('data-cam-state', s); }
+
+async function openCamera() {
+  const modal = document.getElementById('cameraModal');
+  modal.classList.add('show');
+  document.body.style.overflow = 'hidden';
+  document.addEventListener('keydown', _camKey, true);
+  _setCamState('loading');
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    document.getElementById('camErrMsg').textContent =
+      'This browser does not support camera capture. Please upload a file instead.';
+    _setCamState('unsupported');
+    return;
+  }
+  // Secure-context guard (getUserMedia needs HTTPS, or localhost)
+  if (!window.isSecureContext) {
+    document.getElementById('camErrMsg').textContent =
+      'Camera access requires a secure (HTTPS) connection. Open the app over HTTPS or localhost, or upload a file instead.';
+    _setCamState('error');
+    return;
+  }
+  await _startStream();
+}
+
+async function _startStream() {
+  _setCamState('loading');
+  try {
+    _camStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      audio: false,
+    });
+    const v = document.getElementById('camVideo');
+    v.srcObject = _camStream;
+    await v.play().catch(() => {});
+    _setCamState('live');
+  } catch (err) {
+    _camError(err);
+  }
+}
+
+function _camError(err) {
+  const n = err && err.name;
+  let msg;
+  if (n === 'NotAllowedError' || n === 'SecurityError' || n === 'PermissionDeniedError')
+    msg = 'Camera permission was denied. Allow camera access in your browser settings, then tap Try Again.';
+  else if (n === 'NotFoundError' || n === 'DevicesNotFoundError' || n === 'OverconstrainedError')
+    msg = 'No camera was found on this device. Please upload a file instead.';
+  else if (n === 'NotReadableError' || n === 'TrackStartError' || n === 'AbortError')
+    msg = 'The camera is being used by another app. Close it and tap Try Again.';
+  else
+    msg = 'Could not start the camera. You can upload a file instead.';
+  document.getElementById('camErrMsg').textContent = msg;
+  _stopStream();
+  _setCamState('error');
+}
+
+function retryCamera() { _startStream(); }
+
+function _stopStream() {
+  if (_camStream) { _camStream.getTracks().forEach(t => t.stop()); _camStream = null; }
+  const v = document.getElementById('camVideo');
+  if (v) v.srcObject = null;
+}
+
+function _camKey(e) { if (e.key === 'Escape') { e.preventDefault(); closeCamera(); } }
+
+function closeCamera() {
+  _stopStream();
+  if (_camReviewURL) { try { URL.revokeObjectURL(_camReviewURL); } catch {} _camReviewURL = null; }
+  _capturedBlob = null;
+  document.getElementById('cameraModal').classList.remove('show');
+  document.body.style.overflow = '';
+  document.removeEventListener('keydown', _camKey, true);
+}
+
+function capturePhoto() {
+  const v = document.getElementById('camVideo');
+  if (!v || !v.videoWidth) return;
+  // Normalize size: cap the longest edge at 1600px (keeps aspect ratio)
+  const maxEdge = 1600;
+  let w = v.videoWidth, h = v.videoHeight;
+  const s = Math.min(1, maxEdge / Math.max(w, h));
+  w = Math.round(w * s); h = Math.round(h * s);
+  const c = document.getElementById('camCanvas');
+  c.width = w; c.height = h;
+  c.getContext('2d').drawImage(v, 0, 0, w, h);
+  // Compress + convert to the JPEG the upload pipeline expects
+  c.toBlob((blob) => {
+    if (!blob) {
+      document.getElementById('camErrMsg').textContent = 'Capture failed. Please try again.';
+      _setCamState('error');
+      return;
+    }
+    _capturedBlob = blob;
+    if (_camReviewURL) { try { URL.revokeObjectURL(_camReviewURL); } catch {} }
+    _camReviewURL = URL.createObjectURL(blob);
+    document.getElementById('camReviewImg').src = _camReviewURL;
+    _stopStream();            // release the camera while reviewing
+    _setCamState('review');
+  }, 'image/jpeg', 0.9);
+}
+
+async function retakePhoto() {
+  _capturedBlob = null;
+  if (_camReviewURL) { try { URL.revokeObjectURL(_camReviewURL); } catch {} _camReviewURL = null; }
+  await _startStream();
+}
+
+function useCapturedPhoto() {
+  if (!_capturedBlob) return;
+  const file = new File([_capturedBlob], 'xray-capture-' + Date.now() + '.jpg', { type: 'image/jpeg' });
+  closeCamera();
+  handleFile(file);          // ← hands off to the EXISTING analysis pipeline
+}
+</script>
+</body>
+</html>

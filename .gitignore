@@ -1,0 +1,44 @@
+# ── Secrets & environment ──────────────────────────────
+.env
+*.env
+!.env.example
+*.key
+*secret*
+
+# ── Python ─────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.so
+venv/
+.venv/
+env/
+ENV/
+*.egg-info/
+.ipynb_checkpoints/
+
+# ── Model weights (shared separately, too large for git) ─
+*.pt
+*.pth
+*.onnx
+*.joblib
+*.h5
+*.ckpt
+
+# ── Databases & runtime data ───────────────────────────
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# ── Logs ───────────────────────────────────────────────
+*.log
+
+# ── OS / editor junk ───────────────────────────────────
+.DS_Store
+Thumbs.db
+.vscode/
+*.swp
+
+# ── Accidental pip redirect files ──────────────────────
+=*.*

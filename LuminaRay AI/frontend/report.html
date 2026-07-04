@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Report — LuminaRay AI</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+<link rel="stylesheet" href="shared.css"/>
+<style>
+.rpt-wrap {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--sp-6) var(--sp-6) var(--sp-16);
+}
+@media (max-width: 640px) { .rpt-wrap { padding: var(--sp-4) var(--sp-4) var(--sp-12); } }
+
+/* ── Finding banner ── */
+.finding-banner {
+  position: relative;
+  overflow: hidden;
+  background: rgba(255,255,255,0.85);
+  backdrop-filter: blur(28px) saturate(2);
+  -webkit-backdrop-filter: blur(28px) saturate(2);
+  border: 1px solid rgba(255,255,255,0.72);
+  border-radius: var(--r-2xl);
+  padding: var(--sp-6) var(--sp-7);
+  margin-bottom: var(--sp-5);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.95),
+    0 4px 32px rgba(14,30,61,0.07),
+    0 1px 6px rgba(14,30,61,0.04);
+  border-top: 3px solid var(--risk-accent, var(--cyan));
+}
+[data-theme="dark"] .finding-banner {
+  background: rgba(8,13,34,0.90);
+  border-color: rgba(255,255,255,0.07);
+  border-top-color: var(--risk-accent, var(--cyan));
+}
+.finding-banner-orb {
+  position: absolute;
+  width: 360px; height: 360px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--risk-accent, var(--cyan)) 9%, transparent) 0%, transparent 70%);
+  top: -130px; inset-inline-end: -60px;
+  pointer-events: none;
+}
+/* Confidence ring (primary finding banner) */
+.conf-ring { position: relative; width: 3rem; height: 3rem; flex-shrink: 0; }
+.conf-ring svg { transform: rotate(-90deg); }
+.conf-ring-track { stroke: var(--border-default); }
+.conf-ring-fill  { stroke: var(--risk-accent, var(--cyan)); stroke-linecap: round; transition: stroke-dashoffset 0.9s var(--ease-out); }
+.conf-ring-num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 0.6875rem; font-weight: 700; color: var(--text-primary); }
+.finding-eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.5625rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  margin-bottom: var(--sp-2);
+}
+.finding-name-text {
+  font-family: 'Outfit', sans-serif;
+  font-size: clamp(1.375rem, 3.5vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  color: var(--text-primary);
+  margin-bottom: var(--sp-1);
+}
+.finding-ar {
+  font-size: 0.9375rem;
+  color: var(--text-secondary);
+  direction: rtl;
+  margin-top: var(--sp-1);
+}
+.finding-meta-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* ── Patient rail ── */
+.patient-rail {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-6);
+}
+@media (max-width: 640px) { .patient-rail { grid-template-columns: repeat(2, 1fr); } }
+
+.patient-cell {
+  background: rgba(255,255,255,0.78);
+  backdrop-filter: blur(16px) saturate(1.8);
+  -webkit-backdrop-filter: blur(16px) saturate(1.8);
+  border: 1px solid rgba(255,255,255,0.65);
+  border-radius: var(--r-xl);
+  padding: var(--sp-3) var(--sp-4);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.90), 0 1px 4px rgba(14,30,61,0.05);
+  transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+.patient-cell:hover {
+  background: rgba(0,168,204,0.05);
+  border-color: rgba(0,168,204,0.22);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.90), 0 2px 8px rgba(0,168,204,0.10);
+}
+[data-theme="dark"] .patient-cell {
+  background: rgba(8,13,34,0.85);
+  border-color: rgba(255,255,255,0.07);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+}
+.patient-cell-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: var(--sp-1);
+}
+.patient-cell-val {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* ── Body split ── */
+.rpt-body {
+  display: grid;
+  grid-template-columns: 1fr 22rem;
+  gap: var(--sp-6);
+  align-items: start;
+}
+@media (max-width: 960px) { .rpt-body { grid-template-columns: 1fr; } }
+
+/* ── Narrative sections ── */
+.narrative-section {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  border-radius: var(--r-lg);
+  padding: var(--sp-4);
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  line-height: 1.75;
+  white-space: pre-line;
+}
+
+.report-card {
+  background: rgba(255,255,255,0.84);
+  backdrop-filter: blur(24px) saturate(1.9);
+  -webkit-backdrop-filter: blur(24px) saturate(1.9);
+  border: 1px solid rgba(255,255,255,0.70);
+  border-radius: var(--r-2xl);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.95),
+    0 4px 24px rgba(14,30,61,0.07);
+  overflow: hidden;
+  margin-bottom: var(--sp-4);
+}
+[data-theme="dark"] .report-card {
+  background: rgba(8,13,34,0.88);
+  border-color: rgba(255,255,255,0.07);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.04), 0 8px 32px rgba(0,0,0,0.40);
+}
+
+.section-reveal {
+  animation: lr-reveal var(--dur-slow) var(--ease-out) both;
+  opacity: 0;
+}
+
+/* ── Imaging panel (right side) ── */
+.img-panel {
+  position: sticky;
+  top: calc(var(--topbar-h, 56px) + var(--sp-4));
+}
+
+.img-viewer-wrap {
+  background: rgba(255,255,255,0.84);
+  backdrop-filter: blur(24px) saturate(1.9);
+  -webkit-backdrop-filter: blur(24px) saturate(1.9);
+  border: 1px solid rgba(255,255,255,0.70);
+  border-radius: var(--r-2xl);
+  overflow: hidden;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.95),
+    0 4px 24px rgba(14,30,61,0.07);
+  margin-bottom: var(--sp-4);
+}
+[data-theme="dark"] .img-viewer-wrap {
+  background: rgba(8,13,34,0.88);
+  border-color: rgba(255,255,255,0.07);
+}
+/* "No Finding" success treatment — green confirmation border + glow */
+.img-viewer-wrap.is-normal {
+  border-color: rgba(16,185,129,0.45);
+  box-shadow: inset 0 0 0 1px rgba(16,185,129,0.28), 0 4px 26px rgba(16,185,129,0.16);
+}
+[data-theme="dark"] .img-viewer-wrap.is-normal { border-color: rgba(45,212,150,0.50); }
+.img-viewer-wrap.is-normal .img-viewer-section-label { color: #0E9F77; }
+[data-theme="dark"] .img-viewer-wrap.is-normal .img-viewer-section-label { color: #34D399; }
+
+.img-viewer-head {
+  padding: var(--sp-4) var(--sp-5);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+}
+.img-viewer-section-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: var(--sp-2);
+}
+
+.img-tab-bar {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  background: var(--bg-muted);
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-subtle);
+}
+.img-tab {
+  flex: 1;
+  padding: 0.3rem 0.5rem;
+  border-radius: calc(var(--r-md) - 2px);
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  color: var(--text-tertiary);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+  white-space: nowrap;
+}
+.img-tab:hover { color: var(--text-secondary); }
+.img-tab:active { transform: scale(0.95); }
+.img-tab.active { background: var(--bg-surface); color: var(--cyan); box-shadow: var(--shadow-xs); }
+
+/* meta-cell alias for backward compat */
+.meta-cell { background: var(--bg-elevated); border: 1px solid var(--border-default); border-radius: var(--r-lg); padding: var(--sp-3); transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out); }
+.meta-cell:hover { background: var(--cyan-dim); border-color: var(--border-accent); }
+
+.opacity-25 { opacity: 0.25; }
+.opacity-75 { opacity: 0.75; }
+
+/* Back button (replaces inline JS hover hacks) */
+.rpt-back {
+  display: flex; align-items: center; gap: var(--sp-2);
+  background: none; border: none; cursor: pointer;
+  font-size: 0.875rem; color: var(--text-secondary); font-family: inherit;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+.rpt-back:hover { color: var(--text-primary); }
+.rpt-back:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; border-radius: var(--r-sm); }
+:root[dir="rtl"] .rpt-back svg { transform: scaleX(-1); }
+
+.img-tab:focus-visible { outline: 2px solid var(--cyan); outline-offset: -2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .section-reveal { animation: none !important; opacity: 1 !important; }
+  .conf-ring-fill { transition: none; }
+  #mainImg { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<script src="shared.js"></script>
+<script>if (!requireAuth()) throw new Error('unauth'); initSidebar('history');</script>
+
+<div class="lr-main">
+  <header class="lr-topbar">
+    <div style="display:flex;align-items:center;gap:var(--sp-4)">
+      <button class="lr-hamburger" onclick="toggleSidebar()" aria-label="Toggle navigation">
+        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+      <button onclick="history.back()" class="rpt-back" aria-label="Back">
+        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M15 19l-7-7 7-7"/>
+        </svg>
+        <span data-i18n="back">Back</span>
+      </button>
+      <div style="width:1px;height:1.25rem;background:var(--border-subtle)"></div>
+      <div>
+        <h1 data-i18n="reportDetails" style="font-family:'Outfit',sans-serif;font-size:1rem;font-weight:700;color:var(--text-primary);letter-spacing:-0.02em">Report Details</h1>
+        <p data-i18n="clinicalReport" style="font-size:0.5625rem;color:var(--text-tertiary);font-family:'JetBrains Mono',monospace;letter-spacing:0.06em;text-transform:uppercase">Clinical Analysis Report</p>
+      </div>
+    </div>
+    <button id="pdfBtn" onclick="downloadPDF()" class="btn btn-primary btn-sm">
+      <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+      </svg>
+      <span id="pdfBtnText" data-i18n="downloadPdf">Download PDF</span>
+      <svg id="pdfSpinner" width="14" height="14" fill="none" viewBox="0 0 24 24" class="lr-spin" style="display:none">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+      </svg>
+    </button>
+  </header>
+
+  <!-- Loading skeleton -->
+  <div id="loadingView" style="padding:var(--sp-6);max-width:72rem;margin:0 auto;display:flex;flex-direction:column;gap:var(--sp-4)">
+    <div class="skeleton" style="height:8rem;border-radius:var(--r-2xl)"></div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:var(--sp-3)">
+      <div class="skeleton" style="height:4.5rem;border-radius:var(--r-xl)"></div>
+      <div class="skeleton" style="height:4.5rem;border-radius:var(--r-xl)"></div>
+      <div class="skeleton" style="height:4.5rem;border-radius:var(--r-xl)"></div>
+      <div class="skeleton" style="height:4.5rem;border-radius:var(--r-xl)"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 22rem;gap:var(--sp-6)">
+      <div style="display:flex;flex-direction:column;gap:var(--sp-4)">
+        <div class="skeleton" style="height:8rem;border-radius:var(--r-2xl)"></div>
+        <div class="skeleton" style="height:8rem;border-radius:var(--r-2xl)"></div>
+        <div class="skeleton" style="height:6rem;border-radius:var(--r-2xl)"></div>
+      </div>
+      <div class="skeleton" style="height:22rem;border-radius:var(--r-2xl)"></div>
+    </div>
+  </div>
+
+  <!-- Error state -->
+  <div id="errorView" class="empty-state" style="display:none">
+    <div class="empty-icon" style="background:rgba(240,69,69,0.10);border-color:rgba(240,69,69,0.25)">
+      <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:#F04545">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+      </svg>
+    </div>
+    <div>
+      <p id="errTitle" style="font-size:0.9375rem;font-weight:600;color:var(--text-primary);margin-bottom:var(--sp-2)">Report not found</p>
+      <p id="errMsg" style="font-size:0.875rem;color:var(--text-secondary);margin-bottom:var(--sp-5)">This report may have been deleted or the link is invalid.</p>
+      <div style="display:flex;gap:var(--sp-3);flex-wrap:wrap;justify-content:center">
+        <button id="errRetryBtn" onclick="loadReport()" class="btn btn-secondary" style="display:none">Retry</button>
+        <a href="history.html" class="btn btn-primary">Back to History</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Report content -->
+  <main id="reportContent" style="display:none" class="rpt-wrap">
+
+    <!-- Finding Banner -->
+    <div class="finding-banner section-reveal" style="animation-delay:0.05s">
+      <div class="finding-banner-orb"></div>
+      <div style="position:relative;z-index:1;display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-5);flex-wrap:wrap">
+        <div style="flex:1;min-width:0">
+          <p class="finding-eyebrow">Primary Finding · LuminaRay AI</p>
+          <div style="display:flex;align-items:center;gap:var(--sp-4)">
+            <div id="rIconWrap" style="width:2.75rem;height:2.75rem;border-radius:var(--r-xl);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+              <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:#fff">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+              </svg>
+            </div>
+            <div style="min-width:0">
+              <h2 id="rFinding" class="finding-name-text"></h2>
+              <p id="rFindingAr" class="finding-ar"></p>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:var(--sp-2);flex-shrink:0">
+          <div style="display:flex;align-items:center;gap:var(--sp-3)">
+            <div id="rConfRing" class="conf-ring" title="AI confidence" style="display:none">
+              <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
+                <circle class="conf-ring-track" cx="24" cy="24" r="20" fill="none" stroke-width="4"/>
+                <circle id="rConfArc" class="conf-ring-fill" cx="24" cy="24" r="20" fill="none" stroke-width="4" stroke-dasharray="125.6" stroke-dashoffset="125.6"/>
+              </svg>
+              <span id="rConfNum" class="conf-ring-num"></span>
+            </div>
+            <span id="rRiskBadge" class="badge" style="font-size:0.8125rem;padding:0.375rem 0.875rem"></span>
+          </div>
+          <p id="rDate" style="font-size:0.6875rem;color:var(--text-secondary);font-family:'JetBrains Mono',monospace;text-align:end;white-space:nowrap"></p>
+          <p id="rReportId" style="font-size:0.5rem;color:var(--text-tertiary);font-family:'JetBrains Mono',monospace;letter-spacing:0.06em;text-transform:uppercase;text-align:end"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Patient Rail -->
+    <div class="patient-rail section-reveal" style="animation-delay:0.1s">
+      <div class="patient-cell">
+        <p class="patient-cell-label" data-i18n="sex">Sex</p>
+        <p id="rGender" class="patient-cell-val"></p>
+      </div>
+      <div class="patient-cell">
+        <p class="patient-cell-label" data-i18n="age">Age</p>
+        <p id="rAge" class="patient-cell-val" style="font-family:'JetBrains Mono',monospace"></p>
+      </div>
+      <div class="patient-cell">
+        <p class="patient-cell-label" data-i18n="modality">Modality</p>
+        <p class="patient-cell-val" data-i18n="chestXray">Chest X-Ray</p>
+      </div>
+      <div class="patient-cell">
+        <p class="patient-cell-label" data-i18n="aiModel">AI Model</p>
+        <p class="patient-cell-val" style="font-family:'JetBrains Mono',monospace">DenseNet-121</p>
+      </div>
+    </div>
+
+    <!-- No-Finding clinical status — shown ONLY when the model returns "No Finding" -->
+    <div id="rNormalStatus" class="section-reveal" style="display:none;animation-delay:0.12s;margin-top:var(--sp-4);border:1px solid var(--border-subtle);border-radius:var(--r-xl);background:var(--surface-1);overflow:hidden">
+      <div style="display:flex;align-items:center;gap:var(--sp-4);padding:var(--sp-4) var(--sp-5)">
+        <div style="width:2.875rem;height:2.875rem;border-radius:var(--r-xl);display:flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--success-dim);box-shadow:0 0 0 1px rgba(16,185,129,0.30)">
+          <svg width="24" height="24" fill="none" stroke="var(--success)" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        </div>
+        <div style="flex:1;min-width:0">
+          <span class="badge badge-low" style="display:inline-flex;align-items:center;gap:0.375rem;font-weight:700">
+            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            No Abnormal Findings Detected
+          </span>
+          <p style="margin-top:7px;font-size:0.9375rem;font-weight:600;color:var(--text-primary);font-family:'Outfit',sans-serif;letter-spacing:-0.01em">AI Review Complete — No significant pathology identified.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Body Split -->
+    <div class="rpt-body">
+
+      <!-- Left: Narrative -->
+      <div>
+        <div id="narrativeSections" style="display:flex;flex-direction:column;gap:var(--sp-4)"></div>
+
+        <!-- Disclaimer section rendered from model narrative via renderNarrative() above -->
+      </div>
+
+      <!-- Right: Image Panel -->
+      <div class="img-panel">
+        <div class="img-viewer-wrap section-reveal" style="animation-delay:0.15s">
+          <div class="img-viewer-head">
+            <p class="img-viewer-section-label">Imaging · Grad-CAM++</p>
+            <div class="img-tab-bar" role="tablist" aria-label="Imaging view">
+              <button class="img-tab active" role="tab" aria-selected="true" data-i18n="original" onclick="switchImg('original',this)">Original</button>
+              <button id="rTabHeat" class="img-tab" role="tab" aria-selected="false" data-i18n="heatmap" onclick="switchImg('heatmap',this)">Heatmap</button>
+              <button id="rTabOver" class="img-tab" role="tab" aria-selected="false" data-i18n="overlay" onclick="switchImg('overlay',this)">Overlay</button>
+            </div>
+          </div>
+
+          <div id="imgSection" style="display:none">
+            <div style="background:#0a0a0a;min-height:16rem;display:flex;align-items:center;justify-content:center;">
+              <img id="mainImg" src="" alt="X-Ray imaging" style="width:100%;max-height:26rem;object-fit:contain;transition:opacity var(--dur-default) var(--ease-out)"/>
+            </div>
+            <p style="font-size:0.5rem;color:var(--text-muted);text-align:center;padding:var(--sp-3);font-family:'JetBrains Mono',monospace;letter-spacing:0.08em;text-transform:uppercase;border-top:1px solid var(--border-subtle)">Warm regions indicate primary model attention</p>
+          </div>
+
+          <div id="imgUnavailable" style="display:none;flex-direction:column;align-items:center;justify-content:center;padding:var(--sp-8) var(--sp-6);text-align:center">
+            <svg width="28" height="28" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:var(--text-tertiary);margin-bottom:var(--sp-3)">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+            <p data-i18n="imgUnavailT" style="font-size:0.9375rem;font-weight:600;color:var(--text-secondary);margin-bottom:var(--sp-1)">Images not available</p>
+            <p style="font-size:0.8125rem;color:var(--text-tertiary)">Run a new analysis to view Grad-CAM heatmaps.</p>
+          </div>
+        </div>
+
+        <!-- Download PDF side card -->
+        <div class="section-reveal" style="animation-delay:0.2s;background:var(--bg-surface);border:1px solid var(--border-default);border-radius:var(--r-2xl);padding:var(--sp-5);box-shadow:var(--shadow-xs)">
+          <p data-i18n="export" style="font-family:'JetBrains Mono',monospace;font-size:0.5rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-muted);margin-bottom:var(--sp-3)">Export</p>
+          <button onclick="downloadPDF()" class="btn btn-primary" style="width:100%;justify-content:center">
+            <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+            <span data-i18n="downloadPdfReport">Download PDF Report</span>
+          </button>
+          <p data-i18n="exportNote" style="font-size:0.6875rem;color:var(--text-tertiary);margin-top:var(--sp-3);text-align:center;font-family:'Plus Jakarta Sans',sans-serif">Includes all findings, imaging, and clinical notes</p>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+</div>
+
+<script>
+let reportData = null;
+let imgStore   = {};
+
+/* ── i18n ── */
+function curLang() {
+  try { return (JSON.parse(localStorage.getItem('lr_prefs') || '{}').language) === 'ar' ? 'ar' : 'en'; }
+  catch { return 'en'; }
+}
+const RPT_I18N = {
+  en: {
+    back:'Back', reportDetails:'Report Details', clinicalReport:'Clinical Analysis Report',
+    downloadPdf:'Download PDF', generating:'Generating…', sex:'Sex', age:'Age',
+    modality:'Modality', chestXray:'Chest X-Ray', aiModel:'AI Model',
+    original:'Original', heatmap:'Heatmap', overlay:'Overlay', export:'Export',
+    downloadPdfReport:'Download PDF Report', exportNote:'Includes all findings, imaging, and clinical notes',
+    confidence:'AI confidence',
+    errNotFoundT:'Report not found', errNotFoundM:'This report may have been deleted or the link is invalid.',
+    errNetT:'Connection failed', errNetM:'Could not reach the server. Check your connection and try again.',
+    errTimeT:'Request timed out', errTimeM:'The server took too long to respond. Try again in a moment.',
+    errSrvT:'Server error', errSrvM:'The server returned an error. Try again or contact support.',
+    imgUnavailT:'Images not available',
+  },
+  ar: {
+    back:'رجوع', reportDetails:'تفاصيل التقرير', clinicalReport:'تقرير التحليل السريري',
+    downloadPdf:'تحميل PDF', generating:'جارٍ الإنشاء…', sex:'الجنس', age:'العمر',
+    modality:'النوع', chestXray:'أشعة صدر', aiModel:'النموذج',
+    original:'الأصلية', heatmap:'الخريطة الحرارية', overlay:'التراكب', export:'تصدير',
+    downloadPdfReport:'تحميل تقرير PDF', exportNote:'يشمل كل النتائج والصور والملاحظات السريرية',
+    confidence:'ثقة الذكاء الاصطناعي',
+    errNotFoundT:'التقرير غير موجود', errNotFoundM:'ربما تم حذف هذا التقرير أو أن الرابط غير صالح.',
+    errNetT:'فشل الاتصال', errNetM:'تعذّر الوصول إلى الخادم. تحقق من اتصالك وحاول مجددًا.',
+    errTimeT:'انتهت مهلة الطلب', errTimeM:'استغرق الخادم وقتًا طويلاً للرد. حاول بعد لحظات.',
+    errSrvT:'خطأ في الخادم', errSrvM:'أعاد الخادم خطأً. حاول مجددًا أو تواصل مع الدعم.',
+    imgUnavailT:'الصور غير متاحة',
+  },
+};
+function rt() { return RPT_I18N[curLang()]; }
+function applyReportLang() {
+  const L = rt();
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n'); if (L[k]) el.textContent = L[k];
+  });
+}
+
+const uid = new URLSearchParams(window.location.search).get('id');
+if (!uid) showError('notfound');
+
+async function loadReport() {
+  if (!uid) { showError('notfound'); return; }
+  document.getElementById('loadingView').style.display = 'flex';
+  document.getElementById('errorView').style.display   = 'none';
+  try {
+    const res = await fetch(`${API}/history/${uid}`, {
+      headers: { Authorization: `Bearer ${getToken()}` },
+      signal: AbortSignal.timeout(30000),
+    });
+    if (res.status === 401) { logout(); return; }
+    if (res.status === 404 || res.status === 403) { showError('notfound'); return; }
+    if (!res.ok) { showError('server', res.status); return; }
+    reportData = await res.json();
+    renderReport(reportData);
+  } catch (err) {
+    if (err.name === 'TimeoutError') { showError('timeout'); return; }
+    showError('network');
+  }
+}
+
+function showError(type = 'notfound', status) {
+  document.getElementById('loadingView').style.display = 'none';
+  document.getElementById('errorView').style.display   = 'flex';
+  const retryBtn = document.getElementById('errRetryBtn');
+  const title    = document.getElementById('errTitle');
+  const msg      = document.getElementById('errMsg');
+  const L = rt();
+  if (type === 'notfound') {
+    title.textContent = L.errNotFoundT;
+    msg.textContent   = L.errNotFoundM;
+    retryBtn.style.display = 'none';
+  } else if (type === 'network') {
+    title.textContent = L.errNetT;
+    msg.textContent   = L.errNetM;
+    retryBtn.style.display = '';
+  } else if (type === 'timeout') {
+    title.textContent = L.errTimeT;
+    msg.textContent   = L.errTimeM;
+    retryBtn.style.display = '';
+  } else {
+    title.textContent = L.errSrvT;
+    msg.textContent   = L.errSrvM + (status ? ` (${status})` : '');
+    retryBtn.style.display = '';
+  }
+}
+
+function renderReport(r) {
+  document.getElementById('loadingView').style.display  = 'none';
+  document.getElementById('reportContent').style.display = 'block';
+
+  // Log the exact value the backend returned, then derive a robust normal check.
+  console.log('[LuminaRay] backend disease_en =', JSON.stringify(r.disease_en));
+  const risk    = r.risk_level || r.severity?.level || 'Routine';
+  const finding = r.disease_en || 'No Finding';
+  const rColor  = riskColor(risk);
+  const isNormal = isNoFinding(r.disease_en);
+
+  document.documentElement.style.setProperty('--risk-accent', rColor);
+  document.title = `${finding} — LuminaRay AI Report`;
+
+  document.getElementById('rFinding').textContent   = finding;
+  document.getElementById('rFindingAr').textContent = r.disease_ar || '';
+  document.getElementById('rIconWrap').style.background = rColor + '22';
+  const badge = document.getElementById('rRiskBadge');
+  badge.textContent = risk;
+  badge.className   = `badge ${RISK_MAP[risk]?.cls || 'badge-routine'}`;
+
+  // Confidence ring (per PRODUCT.md — primary finding with confidence score)
+  const confRing = document.getElementById('rConfRing');
+  const confRaw  = Number(r.confidence ?? r.raw_confidence ?? 0);
+  const confPct  = confRaw <= 1 ? confRaw * 100 : confRaw;
+  if (confPct > 0 && !isNormal) {
+    confRing.style.display = '';
+    const circ = 2 * Math.PI * 20;
+    document.getElementById('rConfArc').style.strokeDashoffset = (circ * (1 - confPct / 100)).toFixed(2);
+    document.getElementById('rConfNum').textContent = Math.round(confPct) + '%';
+    confRing.title = rt().confidence;
+  } else {
+    confRing.style.display = 'none';
+  }
+
+  const d = new Date(r.created_at || r.timestamp || Date.now());
+  document.getElementById('rDate').textContent     = d.toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' }) + ' · ' + d.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' });
+  document.getElementById('rReportId').textContent = 'Report ID: ' + (uid || '').slice(0, 8).toUpperCase();
+
+  const pat = r.patient || {};
+  document.getElementById('rGender').textContent = pat.gender || r.patient_gender || 'N/A';
+  document.getElementById('rAge').textContent    = pat.age    || r.patient_age    || 'N/A';
+
+  // ── "No Finding": show ONLY the original X-ray; hide heatmap/overlay + Grad-CAM. ──
+  const rTabHeat = document.getElementById('rTabHeat');
+  const rTabOver = document.getElementById('rTabOver');
+  const rNormal  = document.getElementById('rNormalStatus');
+  const rViewer  = document.querySelector('.img-viewer-wrap');
+  const rViewerLabel = document.querySelector('.img-viewer-section-label');
+  if (isNormal) {
+    imgStore = { original: r.original || r.original_b64 || '', heatmap: '', overlay: '' };
+    if (rTabHeat) rTabHeat.style.display = 'none';
+    if (rTabOver) rTabOver.style.display = 'none';
+    if (rNormal)  rNormal.style.display  = '';
+    if (rViewer)  rViewer.classList.add('is-normal');
+    if (rViewerLabel) rViewerLabel.textContent = 'Imaging · Original View';
+  } else {
+    imgStore = {
+      original: r.original || r.original_b64 || '',
+      heatmap:  r.heatmap  || r.heatmap_b64  || '',
+      overlay:  r.overlay  || r.overlay_b64  || '',
+    };
+    if (rTabHeat) rTabHeat.style.display = '';
+    if (rTabOver) rTabOver.style.display = '';
+    if (rNormal)  rNormal.style.display  = 'none';
+    if (rViewer)  rViewer.classList.remove('is-normal');
+    if (rViewerLabel) rViewerLabel.textContent = 'Imaging · Grad-CAM++';
+  }
+  // Original is always the active tab on load.
+  document.querySelectorAll('.img-tab').forEach((t, i) => {
+    t.classList.toggle('active', i === 0);
+    t.setAttribute('aria-selected', i === 0 ? 'true' : 'false');
+  });
+  if (imgStore.original) {
+    document.getElementById('mainImg').src = imgStore.original;
+    document.getElementById('imgSection').style.display     = '';
+    document.getElementById('imgUnavailable').style.display = 'none';
+  } else {
+    document.getElementById('imgSection').style.display     = 'none';
+    document.getElementById('imgUnavailable').style.display = 'flex';
+  }
+
+  renderNarrative(r.narrative || '');
+  applyReportLang();
+  initReveal();
+}
+
+function switchImg(type, btn) {
+  document.querySelectorAll('.img-tab').forEach(t => { t.classList.remove('active'); t.setAttribute('aria-selected', 'false'); });
+  btn.classList.add('active');
+  btn.setAttribute('aria-selected', 'true');
+  const img = document.getElementById('mainImg');
+  img.style.opacity = '0';
+  setTimeout(() => {
+    const src = imgStore[type];
+    if (src) { img.src = src; } else { showToast('Image not available.', 'warning'); }
+    img.style.opacity = '1';
+  }, 180);
+}
+
+const NARRATIVE_SECTIONS = [
+  {
+    key: 'FINDINGS',
+    cssVar: '--cyan',
+    icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>'
+  },
+  {
+    key: 'IMPRESSION',
+    cssVar: '--blue',
+    icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>'
+  },
+  {
+    key: 'RISK LEVEL',
+    cssVar: '--warning',
+    icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>'
+  },
+  {
+    key: 'RECOMMENDATIONS',
+    cssVar: '--success',
+    icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>'
+  },
+  {
+    key: 'DISCLAIMER',
+    cssVar: '--text-muted',
+    icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>'
+  },
+];
+
+function renderNarrative(narrative) {
+  const container = document.getElementById('narrativeSections');
+  if (!narrative) { container.innerHTML = ''; return; }
+  const cs = getComputedStyle(document.documentElement);
+  container.innerHTML = NARRATIVE_SECTIONS.map((sec, idx) => {
+    const text  = extractSection(narrative, sec.key);
+    if (!text) return '';
+    const color = cs.getPropertyValue(sec.cssVar).trim() || '#00A8CC';
+    const safe  = escapeHtml(text).replace(/•\s/g, `<span style="color:${color}">•</span> `);
+    return `
+    <div class="report-card section-reveal" style="padding:var(--sp-5);animation-delay:${0.18 + idx * 0.07}s">
+      <div style="display:flex;align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-3)">
+        <div style="width:1.875rem;height:1.875rem;border-radius:var(--r-md);background:var(--bg-elevated);border:1px solid var(--border-default);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <svg width="13" height="13" fill="none" stroke="${color}" viewBox="0 0 24 24">${sec.icon}</svg>
+        </div>
+        <h4 style="font-size:0.5625rem;font-weight:700;letter-spacing:0.1em;color:${color};text-transform:uppercase;font-family:'JetBrains Mono',monospace">${sec.key}</h4>
+      </div>
+      <div class="narrative-section">${safe}</div>
+    </div>`;
+  }).join('');
+}
+
+function extractSection(text, name) {
+  const re = new RegExp(`${name}\\s*\\n[─\\-]{4,}\\n([\\s\\S]*?)(?=\\n\\s{2,}[A-Z][A-Z &\\/]+\\s*\\n[─\\-]{4,}|[┌└─]{4,}|$)`, 'i');
+  const m = text.match(re);
+  return m ? m[1].trim() : '';
+}
+
+async function downloadPDF() {
+  if (!uid) { showToast('No report to download.', 'warning'); return; }
+  document.getElementById('pdfBtnText').textContent = rt().generating;
+  document.getElementById('pdfSpinner').style.display = '';
+  document.getElementById('pdfBtn').disabled = true;
+  try {
+    const res = await fetch(`${API}/report/${uid}`, {
+      headers: { Authorization: `Bearer ${getToken()}` }
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      showToast(err.detail || 'PDF generation failed.', 'error');
+      return;
+    }
+    const blob = await res.blob();
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url; a.download = `LuminaRay_${uid.slice(0, 8)}.pdf`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('PDF downloaded.', 'success');
+  } catch {
+    showToast('PDF download failed.', 'error');
+  } finally {
+    setTimeout(() => {
+      document.getElementById('pdfBtnText').textContent = rt().downloadPdf;
+      document.getElementById('pdfSpinner').style.display = 'none';
+      document.getElementById('pdfBtn').disabled = false;
+    }, 1500);
+  }
+}
+
+applyReportLang();
+loadReport();
+</script>
+</body>
+</html>

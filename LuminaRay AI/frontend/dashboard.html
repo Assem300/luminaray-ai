@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Command Center — LuminaRay AI</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+<link rel="stylesheet" href="shared.css"/>
+<style>
+.dash-wrap { max-width: 90rem; margin: 0 auto; padding: var(--sp-5) var(--sp-6) var(--sp-16); }
+@media (max-width: 768px) { .dash-wrap { padding: var(--sp-4) var(--sp-4) var(--sp-12); } }
+
+/* ════ OPS HEADER (minimal) ════ */
+.ops-head {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4);
+  padding-bottom: var(--sp-4); margin-bottom: var(--sp-5);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.ops-greet { display: flex; flex-direction: column; min-width: 0; }
+.ops-name { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 1.1875rem; letter-spacing: -0.035em; color: var(--text-primary); line-height: 1.1; }
+.ops-name .accent { color: var(--cyan); }
+.ops-sub { font-size: 0.625rem; color: var(--text-tertiary); font-family: 'JetBrains Mono', monospace; letter-spacing: 0.04em; display: flex; align-items: center; gap: 0.4rem; margin-top: 3px; }
+.ops-live { width: 5px; height: 5px; border-radius: 50%; background: #20D4A8; box-shadow: 0 0 0 0 rgba(32,212,168,0.5); animation: opspr 2.4s ease-in-out infinite; }
+@keyframes opspr { 0%,100% { box-shadow: 0 0 0 0 rgba(32,212,168,0.5); } 50% { box-shadow: 0 0 0 5px rgba(32,212,168,0); } }
+.ops-right { display: flex; align-items: center; gap: var(--sp-3); flex-shrink: 0; }
+.ops-date { font-family: 'JetBrains Mono', monospace; font-size: 0.5625rem; letter-spacing: 0.04em; color: var(--text-tertiary); }
+@media (max-width: 640px) { .ops-date { display: none; } }
+
+/* ════ SECTION HEADER ════ */
+.sec-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-3); }
+.sec-title { display: flex; align-items: center; gap: var(--sp-2); }
+.sec-bar { width: 3px; height: 1rem; border-radius: 2px; }
+.sec-head h3 { font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 0.9375rem; letter-spacing: -0.022em; color: var(--text-primary); }
+.sec-tag { font-size: 0.5rem; font-family: 'JetBrains Mono', monospace; letter-spacing: 0.1em; text-transform: uppercase; padding: 0.2rem 0.45rem; border-radius: var(--r-sm); }
+.sec-link { font-size: 0.75rem; font-weight: 600; color: var(--cyan); text-decoration: none; display: flex; align-items: center; gap: 0.25rem; opacity: 0.85; }
+.sec-link:hover { opacity: 1; }
+
+/* ════ 1 · PRIORITY REVIEW QUEUE (top focus) ════ */
+.triage-zone { margin-bottom: var(--sp-6); }
+.triage-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--sp-3); }
+.triage-card {
+  position: relative; overflow: hidden;
+  border-radius: var(--r-xl); padding: var(--sp-4);
+  background: rgba(255,255,255,0.85);
+  backdrop-filter: blur(18px) saturate(1.7);
+  -webkit-backdrop-filter: blur(18px) saturate(1.7);
+  border: 1px solid var(--border-default);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 2px 14px rgba(14,30,61,0.06);
+  cursor: pointer;
+  transition: transform 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out), border-color 0.18s var(--ease-out);
+}
+[data-theme="dark"] .triage-card { background: rgba(8,13,34,0.88); border-color: rgba(255,255,255,0.08); }
+.triage-card:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 rgba(255,255,255,0.95), 0 8px 26px rgba(14,30,61,0.10); }
+.triage-card::before { content: ''; position: absolute; top: 0; left: 0; bottom: 0; width: 3px; }
+.triage-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--sp-3); }
+.triage-sev { font-family: 'JetBrains Mono', monospace; font-size: 0.5625rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.2rem 0.5rem; border-radius: var(--r-sm); display: inline-flex; align-items: center; gap: 0.3rem; }
+.triage-conf { font-family: 'JetBrains Mono', monospace; font-size: 0.6875rem; font-weight: 700; color: var(--text-secondary); }
+.triage-finding { font-family: 'Outfit', sans-serif; font-size: 1.0625rem; font-weight: 700; letter-spacing: -0.025em; color: var(--text-primary); line-height: 1.2; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.triage-meta { font-size: 0.625rem; color: var(--text-tertiary); font-family: 'JetBrains Mono', monospace; letter-spacing: 0.02em; }
+.triage-foot { display: flex; align-items: center; justify-content: space-between; margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--border-subtle); }
+.triage-review { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.75rem; font-weight: 700; color: var(--cyan); }
+
+.triage-clear {
+  display: flex; align-items: center; gap: var(--sp-4);
+  padding: var(--sp-5) var(--sp-6); border-radius: var(--r-2xl);
+  background: rgba(5,150,105,0.05); border: 1px solid rgba(5,150,105,0.18);
+}
+.triage-clear-icon { width: 2.75rem; height: 2.75rem; border-radius: var(--r-xl); background: rgba(5,150,105,0.12); border: 1px solid rgba(5,150,105,0.25); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+/* ════ 2 · INSTRUMENT READOUT STRIP (cockpit) ════ */
+.readout {
+  display: grid; grid-template-columns: repeat(6, 1fr);
+  margin-bottom: var(--sp-6);
+  border-radius: var(--r-xl); overflow: hidden;
+  background: rgba(255,255,255,0.82);
+  backdrop-filter: blur(20px) saturate(1.8);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  border: 1px solid rgba(255,255,255,0.68);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.92), 0 2px 14px rgba(14,30,61,0.05);
+}
+[data-theme="dark"] .readout { background: rgba(8,13,34,0.85); border-color: rgba(255,255,255,0.07); }
+.ro-cell { padding: var(--sp-4) var(--sp-4); border-right: 1px solid var(--border-subtle); position: relative; }
+.ro-cell:last-child { border-right: none; }
+.ro-label { font-family: 'JetBrains Mono', monospace; font-size: 0.5rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem; display: flex; align-items: center; gap: 0.3rem; }
+.ro-value { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 1.625rem; line-height: 1; letter-spacing: -0.05em; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.ro-value.danger { color: var(--risk-high); }
+.ro-value.crit { color: var(--risk-critical); }
+.ro-spark { display: flex; align-items: flex-end; gap: 1.5px; height: 0.875rem; margin-top: 0.4rem; }
+.ro-spark i { flex: 1; background: var(--cyan-mid); border-radius: 1px; min-height: 1px; display: block; }
+.ro-spark i.pk { background: var(--cyan); }
+@media (max-width: 1000px) { .readout { grid-template-columns: repeat(3, 1fr); } .ro-cell:nth-child(3) { border-right: none; } .ro-cell:nth-child(1),.ro-cell:nth-child(2),.ro-cell:nth-child(3) { border-bottom: 1px solid var(--border-subtle); } }
+@media (max-width: 560px)  { .readout { grid-template-columns: repeat(2, 1fr); } }
+
+/* ════ 3 · WORKFLOW ROW ════ */
+.work-row { display: grid; grid-template-columns: 1fr 20rem; gap: var(--sp-6); align-items: start; margin-bottom: var(--sp-6); }
+@media (max-width: 980px) { .work-row { grid-template-columns: 1fr; } }
+
+/* Diagnostic stream (recent worklist) */
+.stream {
+  border-radius: var(--r-2xl); overflow: hidden;
+  background: rgba(255,255,255,0.82);
+  backdrop-filter: blur(24px) saturate(1.9);
+  -webkit-backdrop-filter: blur(24px) saturate(1.9);
+  border: 1px solid rgba(255,255,255,0.68);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.92), 0 4px 24px rgba(14,30,61,0.06);
+}
+[data-theme="dark"] .stream { background: rgba(8,13,34,0.88); border-color: rgba(255,255,255,0.07); }
+.ra-row {
+  display: grid; grid-template-columns: auto 1fr 8rem auto auto;
+  align-items: center; gap: var(--sp-4);
+  padding: var(--sp-4) var(--sp-5);
+  border-bottom: 1px solid var(--border-subtle);
+  cursor: pointer; outline: none;
+  transition: background var(--dur-fast) var(--ease-out);
+}
+.ra-row:last-child { border-bottom: none; }
+.ra-row:hover { background: rgba(0,168,204,0.03); }
+.ra-row:focus-visible { box-shadow: inset 0 0 0 2px var(--cyan); }
+.ra-pip { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 5px currentColor; }
+.ra-main { min-width: 0; }
+.ra-finding { font-size: 0.875rem; font-weight: 600; color: var(--text-primary); letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ra-meta { font-size: 0.625rem; color: var(--text-tertiary); font-family: 'JetBrains Mono', monospace; letter-spacing: 0.02em; margin-top: 2px; }
+.ra-conf { display: flex; flex-direction: column; gap: 3px; }
+.ra-conf-top { display: flex; align-items: center; justify-content: space-between; }
+.ra-conf-label { font-size: 0.5rem; font-family: 'JetBrains Mono', monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.ra-conf-val { font-size: 0.6875rem; font-weight: 700; font-family: 'JetBrains Mono', monospace; color: var(--text-secondary); }
+.ra-conf-track { height: 3px; border-radius: 2px; background: var(--bg-muted); overflow: hidden; }
+.ra-conf-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--cyan), var(--blue)); transition: width 0.7s var(--ease-out); }
+.ra-date { font-size: 0.6875rem; color: var(--text-tertiary); font-family: 'JetBrains Mono', monospace; white-space: nowrap; text-align: right; }
+.ra-actions { display: flex; gap: 2px; }
+.ra-icon-btn { width: 1.875rem; height: 1.875rem; border-radius: var(--r-md); display: flex; align-items: center; justify-content: center; background: none; border: none; cursor: pointer; color: var(--text-tertiary); transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+.ra-icon-btn:hover { background: var(--cyan-dim); color: var(--cyan); }
+.ra-icon-btn:active { transform: scale(0.9); }
+@media (max-width: 560px) { .ra-row { grid-template-columns: auto 1fr auto; } .ra-conf, .ra-date { display: none; } }
+
+/* New Analysis launch (workflow entry) */
+.launch-panel {
+  position: relative; overflow: hidden; display: block; text-decoration: none;
+  border-radius: var(--r-2xl); padding: var(--sp-5);
+  background: linear-gradient(140deg, var(--cyan) 0%, #0088AA 100%);
+  box-shadow: 0 6px 28px rgba(0,168,204,0.28), inset 0 1px 0 rgba(255,255,255,0.22);
+  transition: transform 0.2s var(--ease-spring), box-shadow 0.2s var(--ease-out), filter 0.2s var(--ease-out);
+  margin-bottom: var(--sp-4);
+}
+.launch-panel:hover { transform: translateY(-2px); filter: brightness(1.05); box-shadow: 0 10px 36px rgba(0,168,204,0.38), inset 0 1px 0 rgba(255,255,255,0.28); }
+.launch-panel:active { transform: scale(0.985); }
+.launch-orb { position: absolute; width: 130px; height: 130px; border-radius: 50%; background: rgba(255,255,255,0.10); top: -48px; right: -30px; }
+.launch-icon { position: relative; z-index: 1; width: 2.5rem; height: 2.5rem; border-radius: var(--r-lg); background: rgba(255,255,255,0.18); display: flex; align-items: center; justify-content: center; margin-bottom: var(--sp-3); }
+.launch-label { position: relative; z-index: 1; font-family: 'JetBrains Mono', monospace; font-size: 0.5rem; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.65); }
+.launch-title { position: relative; z-index: 1; font-family: 'Outfit', sans-serif; font-size: 1.125rem; font-weight: 800; letter-spacing: -0.03em; color: #fff; margin-top: 2px; }
+.launch-go { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 0.375rem; margin-top: var(--sp-3); font-size: 0.8125rem; font-weight: 700; color: #fff; }
+
+/* compact action links */
+.quick-link {
+  display: flex; align-items: center; gap: var(--sp-3); text-decoration: none;
+  padding: var(--sp-3) var(--sp-4); border-radius: var(--r-lg);
+  background: rgba(255,255,255,0.7); border: 1px solid var(--border-default);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.85);
+  transition: border-color 0.15s var(--ease-out), background 0.15s var(--ease-out), transform 0.15s var(--ease-out);
+}
+[data-theme="dark"] .quick-link { background: rgba(8,13,34,0.7); border-color: rgba(255,255,255,0.07); }
+.quick-link:hover { border-color: var(--border-accent); transform: translateX(2px); }
+.quick-link-icon { width: 2rem; height: 2rem; border-radius: var(--r-md); background: var(--cyan-dim); border: 1px solid var(--border-accent); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+/* ════ 4 · CONTEXT ROW (secondary) ════ */
+.context-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-4); }
+@media (max-width: 900px) { .context-row { grid-template-columns: 1fr; } }
+.panel {
+  border-radius: var(--r-2xl); padding: var(--sp-5);
+  background: rgba(255,255,255,0.80);
+  backdrop-filter: blur(20px) saturate(1.8);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  border: 1px solid rgba(255,255,255,0.66);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.90), 0 2px 14px rgba(14,30,61,0.05);
+}
+[data-theme="dark"] .panel { background: rgba(8,13,34,0.85); border-color: rgba(255,255,255,0.07); }
+.panel-label { font-family: 'JetBrains Mono', monospace; font-size: 0.5rem; font-weight: 700; letter-spacing: 0.11em; text-transform: uppercase; color: var(--text-muted); margin-bottom: var(--sp-4); display: flex; align-items: center; gap: var(--sp-2); }
+.panel-label .ai-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--cyan); animation: lr-glow-pulse 2.4s ease-in-out infinite; }
+.risk-row { display: grid; grid-template-columns: 5.5rem 1fr auto; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-3); }
+.risk-row:last-child { margin-bottom: 0; }
+.risk-row-name { font-size: 0.6875rem; font-weight: 600; color: var(--text-secondary); white-space: nowrap; }
+.risk-track { height: 6px; border-radius: 3px; background: var(--bg-muted); overflow: hidden; }
+.risk-fill { height: 100%; border-radius: 3px; transition: width 0.8s var(--ease-out); }
+.risk-count { font-family: 'JetBrains Mono', monospace; font-size: 0.6875rem; font-weight: 700; color: var(--text-secondary); min-width: 1.5rem; text-align: right; }
+.mini-row { display: flex; align-items: center; justify-content: space-between; padding: var(--sp-2) 0; border-bottom: 1px solid var(--border-subtle); }
+.mini-row:last-child { border-bottom: none; padding-bottom: 0; }
+.mini-row:first-of-type { padding-top: 0; }
+.mini-k { font-size: 0.75rem; color: var(--text-secondary); }
+.mini-v { font-family: 'JetBrains Mono', monospace; font-size: 0.6875rem; font-weight: 700; color: var(--text-primary); }
+.mini-v.cyan { color: var(--cyan); }
+.model-status-dot { display: inline-flex; align-items: center; gap: 0.375rem; font-family: 'JetBrains Mono', monospace; font-size: 0.625rem; font-weight: 700; color: var(--success); text-transform: uppercase; letter-spacing: 0.05em; }
+.model-status-dot i { width: 6px; height: 6px; border-radius: 50%; background: var(--success); display: block; animation: lr-dot-blink 2.2s ease-in-out infinite; }
+
+.dash-footer { margin-top: var(--sp-10); padding-top: var(--sp-5); border-top: 1px solid var(--border-subtle); text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 0.5rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); line-height: 1.8; }
+.sk { background: linear-gradient(90deg, var(--bg-subtle) 0%, var(--bg-elevated) 50%, var(--bg-subtle) 100%); background-size: 200% 100%; animation: lr-shimmer 1.6s ease infinite; border-radius: var(--r-md); }
+</style>
+</head>
+<body>
+
+<script src="shared.js"></script>
+<script>if (!requireAuth()) throw new Error('unauth'); initSidebar('dashboard');</script>
+
+<div class="lr-main">
+  <header class="lr-topbar">
+    <div style="display:flex;align-items:center;gap:var(--sp-4)">
+      <button class="lr-hamburger" onclick="toggleSidebar()" aria-label="Toggle navigation">
+        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div>
+        <h1 style="font-family:'Outfit',sans-serif;font-size:0.9375rem;font-weight:700;color:var(--text-primary);letter-spacing:-0.025em">Command Center</h1>
+        <p style="font-size:0.5625rem;color:var(--text-tertiary);font-family:'JetBrains Mono',monospace;letter-spacing:0.08em;text-transform:uppercase">AI Radiology Workstation</p>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:var(--sp-3)">
+      <div style="display:flex;align-items:center;gap:0.375rem;padding:0.3rem 0.75rem;border-radius:9999px;background:rgba(5,150,105,0.08);border:1px solid rgba(5,150,105,0.20)">
+        <div class="status-dot-green"></div>
+        <span style="font-size:0.5rem;color:#059669;font-family:'JetBrains Mono',monospace;letter-spacing:0.08em;font-weight:700;text-transform:uppercase">Engine Online</span>
+      </div>
+      <a href="analysis.html" class="btn btn-primary btn-sm">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+        New Analysis
+      </a>
+    </div>
+  </header>
+
+  <main class="dash-wrap">
+
+    <!-- ════ OPS HEADER ════ -->
+    <div class="ops-head lr-reveal">
+      <div class="ops-greet">
+        <h2 id="welcomeH" class="ops-name">Loading…</h2>
+        <p class="ops-sub"><span class="ops-live"></span><span id="sessionInfo">Clinical session active</span></p>
+      </div>
+      <div class="ops-right">
+        <span id="dateChip" class="ops-date"></span>
+      </div>
+    </div>
+
+    <!-- ════ 1 · PRIORITY REVIEW QUEUE ════ -->
+    <div class="triage-zone lr-reveal lr-d1">
+      <div class="sec-head">
+        <div class="sec-title">
+          <span class="sec-bar" style="background:var(--risk-high)"></span>
+          <h3>Needs Review</h3>
+          <span class="sec-tag" id="triageTag" style="background:rgba(240,69,69,0.10);color:var(--risk-high)">Priority</span>
+        </div>
+        <a href="history.html" class="sec-link">All cases <svg width="11" height="11" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg></a>
+      </div>
+      <div id="triageBody">
+        <div class="sk" style="height:7rem"></div>
+      </div>
+    </div>
+
+    <!-- ════ 2 · INSTRUMENT READOUT ════ -->
+    <div class="readout lr-reveal lr-d1" id="readout">
+      <div class="ro-cell"><div class="sk" style="height:3.5rem"></div></div>
+      <div class="ro-cell"><div class="sk" style="height:3.5rem"></div></div>
+      <div class="ro-cell"><div class="sk" style="height:3.5rem"></div></div>
+      <div class="ro-cell"><div class="sk" style="height:3.5rem"></div></div>
+      <div class="ro-cell"><div class="sk" style="height:3.5rem"></div></div>
+      <div class="ro-cell"><div class="sk" style="height:3.5rem"></div></div>
+    </div>
+
+    <!-- ════ 3 · WORKFLOW ROW ════ -->
+    <div class="work-row">
+
+      <!-- Diagnostic Stream (AI output worklist) -->
+      <div class="lr-reveal lr-d2">
+        <div class="sec-head">
+          <div class="sec-title">
+            <span class="sec-bar" style="background:var(--gradient-primary)"></span>
+            <h3>Diagnostic Stream</h3>
+            <span class="sec-tag" id="streamCount" style="background:var(--bg-muted);color:var(--text-muted)">—</span>
+          </div>
+          <a href="history.html" class="sec-link">Full history <svg width="11" height="11" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg></a>
+        </div>
+        <div class="stream" id="streamList">
+          <div style="padding:var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-3)">
+            <div class="sk" style="height:3rem"></div>
+            <div class="sk" style="height:3rem"></div>
+            <div class="sk" style="height:3rem;width:85%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Workflow entry + quick actions -->
+      <div class="lr-reveal lr-d3" style="position:sticky;top:calc(3.5rem + var(--sp-5))">
+        <div class="sec-head">
+          <div class="sec-title">
+            <span class="sec-bar" style="background:var(--cyan)"></span>
+            <h3>Workflow</h3>
+          </div>
+        </div>
+        <a href="analysis.html" class="launch-panel">
+          <div class="launch-orb"></div>
+          <div class="launch-icon">
+            <svg width="20" height="20" fill="none" stroke="white" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          </div>
+          <p class="launch-label">Start Diagnostic</p>
+          <p class="launch-title">New AI Scan</p>
+          <span class="launch-go">Open scan chamber <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg></span>
+        </a>
+        <div style="display:flex;flex-direction:column;gap:var(--sp-2)">
+          <a href="history.html" class="quick-link">
+            <div class="quick-link-icon"><svg width="15" height="15" fill="none" stroke="var(--cyan)" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+            <div style="flex:1;min-width:0">
+              <p style="font-size:0.8125rem;font-weight:600;color:var(--text-primary)">Scan History</p>
+              <p style="font-size:0.625rem;color:var(--text-tertiary);font-family:'JetBrains Mono',monospace">All diagnostic records</p>
+            </div>
+            <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:var(--text-muted)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          </a>
+          <a href="settings.html" class="quick-link">
+            <div class="quick-link-icon"><svg width="15" height="15" fill="none" stroke="var(--cyan)" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg></div>
+            <div style="flex:1;min-width:0">
+              <p style="font-size:0.8125rem;font-weight:600;color:var(--text-primary)">Preferences</p>
+              <p style="font-size:0.625rem;color:var(--text-tertiary);font-family:'JetBrains Mono',monospace">Account &amp; display</p>
+            </div>
+            <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:var(--text-muted)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ 4 · CONTEXT ROW ════ -->
+    <div class="context-row lr-reveal lr-d4">
+      <div class="panel">
+        <p class="panel-label"><span class="ai-dot"></span>Diagnostic Trends</p>
+        <div id="riskDist"><div class="sk" style="height:6rem"></div></div>
+      </div>
+      <div class="panel">
+        <p class="panel-label"><span class="ai-dot"></span>AI Confidence</p>
+        <div id="aiActivity"><div class="sk" style="height:6rem"></div></div>
+      </div>
+      <div class="panel">
+        <p class="panel-label">Model Status</p>
+        <div class="mini-row"><span class="mini-k">Architecture</span><span class="mini-v">DenseNet-121</span></div>
+        <div class="mini-row"><span class="mini-k">Dataset</span><span class="mini-v">CheXpert-14</span></div>
+        <div class="mini-row"><span class="mini-k">Explainability</span><span class="mini-v">Grad-CAM++</span></div>
+        <div class="mini-row"><span class="mini-k">Engine</span><span class="model-status-dot"><i></i>Operational</span></div>
+      </div>
+    </div>
+
+    <div class="dash-footer lr-reveal lr-d4">
+      DenseNet-121 · CheXpert 14-class · Grad-CAM++ Explainability · Gemini Clinical Narrative<br>
+      Research-grade AI decision support — all findings require verification by a licensed radiologist
+    </div>
+
+  </main>
+</div>
+
+<script>
+onReady(() => {
+  const user = getUser();
+  const now  = new Date();
+  const hour = now.getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  document.getElementById('welcomeH').innerHTML = `${greeting}, <span class="accent">${escapeHtml(user.username || 'Doctor')}</span>`;
+  document.getElementById('dateChip').textContent = now.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric', year:'numeric' });
+  loadDashboard();
+  initReveal();
+});
+
+function normConf(c) {
+  if (c === null || c === undefined || isNaN(c)) return null;
+  const n = Number(c);
+  return n <= 1 ? n * 100 : n;
+}
+function riskHex(level) {
+  const map = { 'Routine':'--risk-routine','Low':'--risk-low','Moderate':'--risk-moderate','Moderate to High':'--risk-modhigh','High':'--risk-high','Critical':'--risk-critical' };
+  return getComputedStyle(document.documentElement).getPropertyValue(map[level] || '--risk-routine').trim() || '#2563EB';
+}
+
+async function loadDashboard() {
+  const token = getToken();
+  try {
+    const [statsRes, histRes] = await Promise.all([
+      fetch(`${API}/stats`,   { headers: { Authorization: `Bearer ${token}` } }),
+      fetch(`${API}/history`, { headers: { Authorization: `Bearer ${token}` } }),
+    ]);
+    if (statsRes.status === 401 || histRes.status === 401) { logout(); return; }
+    const stats = statsRes.ok ? await statsRes.json() : null;
+    const items = histRes.ok ? await histRes.json() : [];
+    const list  = Array.isArray(items) ? items : (items.items || []);
+    renderTriage(list);
+    renderReadout(stats, list);
+    renderStream(list.slice(0, 7));
+    renderTrends(stats, list);
+    renderActivity(stats, list);
+    document.getElementById('streamCount').textContent = list.length + ' total';
+  } catch (e) {
+    renderTriage([]); renderReadout(null, []); renderTrends(null, []); renderActivity(null, []);
+    document.getElementById('streamList').innerHTML = `<div class="empty-state"><p style="font-size:0.875rem;color:var(--text-secondary);margin-bottom:var(--sp-4)">Couldn't load the stream. Check your connection.</p><button onclick="loadDashboard()" class="btn btn-secondary btn-sm">Retry</button></div>`;
+  }
+}
+
+/* ── 1 · PRIORITY TRIAGE (real high/critical cases) ── */
+function renderTriage(list) {
+  const rank = { 'Critical': 0, 'High': 1 };
+  const urgent = list
+    .filter(i => ['High','Critical'].includes(i.risk_level))
+    .sort((a, b) => (rank[a.risk_level] - rank[b.risk_level]) || (new Date(b.timestamp||b.created_at) - new Date(a.timestamp||a.created_at)))
+    .slice(0, 6);
+
+  const tag = document.getElementById('triageTag');
+  const body = document.getElementById('triageBody');
+
+  if (!urgent.length) {
+    tag.textContent = 'Clear';
+    tag.style.background = 'rgba(5,150,105,0.10)';
+    tag.style.color = 'var(--success)';
+    const reviewed = list.length;
+    body.innerHTML = `
+      <div class="triage-clear">
+        <div class="triage-clear-icon"><svg width="20" height="20" fill="none" stroke="var(--success)" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+        <div>
+          <p style="font-size:0.9375rem;font-weight:700;color:var(--text-primary);font-family:'Outfit',sans-serif;letter-spacing:-0.02em">No cases flagged for urgent review</p>
+          <p style="font-size:0.8125rem;color:var(--text-tertiary);margin-top:2px">${reviewed ? `All ${reviewed} ${reviewed===1?'study':'studies'} within routine to moderate range.` : 'Run your first analysis to populate the worklist.'}</p>
+        </div>
+      </div>`;
+    return;
+  }
+
+  tag.textContent = urgent.length + (list.filter(i=>['High','Critical'].includes(i.risk_level)).length > 6 ? '+' : '');
+  tag.style.background = 'rgba(240,69,69,0.10)';
+  tag.style.color = 'var(--risk-high)';
+
+  body.innerHTML = `<div class="triage-grid">${urgent.map(item => {
+    const risk    = item.risk_level;
+    const hex     = riskHex(risk);
+    const finding = escapeHtml(item.disease_en || 'Finding');
+    const uid     = escapeHtml(item.uid || item.id || '');
+    const conf    = normConf(item.confidence);
+    const confTxt = conf !== null ? Math.round(conf) + '%' : '—';
+    const d       = new Date(item.timestamp || item.created_at || Date.now());
+    const when    = d.toLocaleDateString('en-US', { month:'short', day:'numeric' }) + ' · ' + d.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' });
+    return `
+    <div class="triage-card" onclick="window.location.href='report.html?id=${uid}'" role="button" tabindex="0" onkeydown="if(event.key==='Enter')window.location.href='report.html?id=${uid}'">
+      <div style="position:absolute;top:0;left:0;bottom:0;width:3px;background:${hex}"></div>
+      <div class="triage-top">
+        <span class="triage-sev" style="background:${hex}1A;color:${hex}"><span style="width:5px;height:5px;border-radius:50%;background:${hex}"></span>${risk}</span>
+        <span class="triage-conf">${confTxt}</span>
+      </div>
+      <p class="triage-finding">${finding}</p>
+      <p class="triage-meta">${escapeHtml(item.patient_gender || 'N/A')} · Age ${escapeHtml(String(item.patient_age || 'N/A'))}</p>
+      <div class="triage-foot">
+        <span style="font-size:0.5625rem;color:var(--text-muted);font-family:'JetBrains Mono',monospace">${when}</span>
+        <span class="triage-review">Review <svg width="11" height="11" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg></span>
+      </div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+/* ── 2 · INSTRUMENT READOUT (real / derived) ── */
+function renderReadout(stats, list) {
+  const total    = stats?.total ?? list.length;
+  const abnormal = stats?.abnormal ?? list.filter(i => i.is_normal !== 1 && !isNoFinding(i.disease_en)).length;
+  const byRisk   = stats?.by_risk || {};
+  const highRisk = (byRisk['High'] || 0) + (byRisk['Critical'] || 0);
+  const critical = byRisk['Critical'] || 0;
+  const todayStr = new Date().toDateString();
+  const today    = list.filter(i => { const t = i.timestamp || i.created_at; return t && new Date(t).toDateString() === todayStr; }).length;
+  const abnRate  = total > 0 ? Math.round((abnormal / total) * 100) : 0;
+  const confs    = list.map(i => normConf(i.confidence)).filter(v => v !== null);
+  const avgConf  = confs.length ? Math.round(confs.reduce((a,b)=>a+b,0)/confs.length) : null;
+
+  // spark for total cell
+  const days = [];
+  for (let d = 6; d >= 0; d--) { const day = new Date(); day.setDate(day.getDate()-d); const k = day.toDateString(); days.push(list.filter(i => { const t = i.timestamp||i.created_at; return t && new Date(t).toDateString()===k; }).length); }
+  const max = Math.max(...days, 1);
+  const spark = `<div class="ro-spark">${days.map((v,idx)=>`<i class="${idx===days.length-1&&v>0?'pk':''}" style="height:${Math.max((v/max)*100,6)}%"></i>`).join('')}</div>`;
+
+  const cells = [
+    { label:'Total Scans', value: total, extra: spark },
+    { label:'Today', value: today, extra:'<p style="font-size:0.5625rem;color:var(--text-tertiary);margin-top:0.4rem;font-family:JetBrains Mono,monospace">last 24h</p>' },
+    { label:'High-Risk', value: highRisk, cls: highRisk>0?'danger':'', extra:'<p style="font-size:0.5625rem;color:var(--text-tertiary);margin-top:0.4rem;font-family:JetBrains Mono,monospace">High + Critical</p>' },
+    { label:'Critical', value: critical, cls: critical>0?'crit':'', extra:'<p style="font-size:0.5625rem;color:var(--text-tertiary);margin-top:0.4rem;font-family:JetBrains Mono,monospace">escalate now</p>' },
+    { label:'Abnormal Rate', value: abnRate + '%', extra:'<p style="font-size:0.5625rem;color:var(--text-tertiary);margin-top:0.4rem;font-family:JetBrains Mono,monospace">of all scans</p>' },
+    { label:'Avg Confidence', value: avgConf !== null ? avgConf + '%' : '—', extra:'<p style="font-size:0.5625rem;color:var(--text-tertiary);margin-top:0.4rem;font-family:JetBrains Mono,monospace">detection</p>' },
+  ];
+  document.getElementById('readout').innerHTML = cells.map(c => `
+    <div class="ro-cell">
+      <div class="ro-label">${c.label}</div>
+      <div class="ro-value ${c.cls||''}">${c.value}</div>
+      ${c.extra||''}
+    </div>`).join('');
+}
+
+/* ── 3 · DIAGNOSTIC STREAM (recent worklist) ── */
+function renderStream(items) {
+  if (!items.length) {
+    document.getElementById('streamList').innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon"><svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color:var(--cyan)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg></div>
+        <p style="font-size:0.9375rem;font-weight:600;color:var(--text-primary);margin-bottom:var(--sp-2)">No analyses yet</p>
+        <p style="font-size:0.875rem;color:var(--text-secondary);margin-bottom:var(--sp-5);max-width:32ch;text-align:center">Upload a chest X-ray to generate your first AI diagnostic report.</p>
+        <a href="analysis.html" class="btn btn-primary">Start First Analysis</a>
+      </div>`;
+    return;
+  }
+  document.getElementById('streamList').innerHTML = items.map(item => {
+    const risk    = item.risk_level || 'Routine';
+    const finding = escapeHtml(item.disease_en || 'No Finding');
+    const uid     = escapeHtml(item.uid || item.id || '');
+    const hex     = riskHex(risk);
+    const conf    = normConf(item.confidence);
+    const confTxt = conf !== null ? Math.round(conf) + '%' : '—';
+    const confW   = conf !== null ? Math.round(conf) : 0;
+    const d       = new Date(item.timestamp || item.created_at || Date.now());
+    const dateTxt = d.toLocaleDateString('en-US', { month:'short', day:'numeric' });
+    const timeTxt = d.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' });
+    return `
+    <div class="ra-row" tabindex="0" role="button" onclick="window.location.href='report.html?id=${uid}'" onkeydown="if(event.key==='Enter')window.location.href='report.html?id=${uid}'">
+      <div class="ra-pip" style="background:${hex};color:${hex}"></div>
+      <div class="ra-main">
+        <p class="ra-finding">${finding}</p>
+        <p class="ra-meta">${escapeHtml(item.patient_gender || 'N/A')} · Age ${escapeHtml(String(item.patient_age || 'N/A'))}${item.quality_overall ? ' · IQ ' + escapeHtml(item.quality_overall) : ''}</p>
+      </div>
+      <div class="ra-conf">
+        <div class="ra-conf-top"><span class="ra-conf-label">Confidence</span><span class="ra-conf-val">${confTxt}</span></div>
+        <div class="ra-conf-track"><div class="ra-conf-fill" style="width:${confW}%"></div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px">
+        ${riskBadge(risk)}
+        <span class="ra-date">${dateTxt} · ${timeTxt}</span>
+      </div>
+      <div class="ra-actions" onclick="event.stopPropagation()">
+        <button class="ra-icon-btn" title="Open report" onclick="window.location.href='report.html?id=${uid}'" aria-label="Open report">
+          <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ── 4 · CONTEXT: trends + confidence (real) ── */
+function renderTrends(stats, list) {
+  const order = ['Routine','Low','Moderate','Moderate to High','High','Critical'];
+  let byRisk = stats?.by_risk || {};
+  if (!Object.keys(byRisk).length && list.length) byRisk = list.reduce((a,i)=>{const r=i.risk_level||'Routine';a[r]=(a[r]||0)+1;return a;},{});
+  const present = order.filter(l => byRisk[l]);
+  const el = document.getElementById('riskDist');
+  if (!present.length) { el.innerHTML = `<p style="font-size:0.75rem;color:var(--text-tertiary);text-align:center;padding:var(--sp-3) 0">No analyses yet.</p>`; return; }
+  const max = Math.max(...present.map(l => byRisk[l]));
+  el.innerHTML = present.map(l => {
+    const hex = riskHex(l); const w = Math.max((byRisk[l]/max)*100, 6);
+    return `<div class="risk-row"><span class="risk-row-name">${l}</span><div class="risk-track"><div class="risk-fill" style="width:${w}%;background:${hex}"></div></div><span class="risk-count">${byRisk[l]}</span></div>`;
+  }).join('');
+}
+
+function renderActivity(stats, list) {
+  const el = document.getElementById('aiActivity');
+  if (!list.length && !(stats?.total)) { el.innerHTML = `<p style="font-size:0.75rem;color:var(--text-tertiary);text-align:center;padding:var(--sp-3) 0">Awaiting first analysis.</p>`; return; }
+  const confs = list.map(i => normConf(i.confidence)).filter(v => v !== null);
+  const avgConf = confs.length ? Math.round(confs.reduce((a,b)=>a+b,0)/confs.length) : null;
+  const findings = list.map(i => i.disease_en).filter(f => f && !isNoFinding(f));
+  const freq = findings.reduce((a,f)=>{a[f]=(a[f]||0)+1;return a;},{});
+  const top = Object.entries(freq).sort((a,b)=>b[1]-a[1])[0];
+  const normal = stats?.normal ?? list.filter(i => isNoFinding(i.disease_en) || i.is_normal === 1).length;
+  const total = stats?.total ?? list.length;
+  let html = '';
+  if (avgConf !== null) {
+    html += `<div style="margin-bottom:var(--sp-4)"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><span style="font-size:0.6875rem;color:var(--text-secondary)">Mean detection confidence</span><span style="font-family:'JetBrains Mono',monospace;font-size:0.8125rem;font-weight:700;color:var(--cyan)">${avgConf}%</span></div><div class="risk-track" style="height:6px"><div class="risk-fill" style="width:${avgConf}%;background:linear-gradient(90deg,var(--cyan),var(--blue))"></div></div></div>`;
+  }
+  html += `<div class="mini-row"><span class="mini-k">Most frequent finding</span><span class="mini-v cyan">${top ? escapeHtml(top[0]) : '—'}</span></div>`;
+  html += `<div class="mini-row"><span class="mini-k">Normal studies</span><span class="mini-v">${normal} / ${total}</span></div>`;
+  html += `<div class="mini-row"><span class="mini-k">Findings detected</span><span class="mini-v">${total - normal}</span></div>`;
+  el.innerHTML = html;
+}
+</script>
+</body>
+</html>
